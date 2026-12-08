@@ -16,6 +16,7 @@ export function Seat({
   heroCards,
   winner = false,
   style,
+  mobileRim,
   onNote,
   hasNote,
   onReveal,
@@ -30,6 +31,7 @@ export function Seat({
   heroCards?: string[]
   winner?: boolean
   style?: CSSProperties
+  mobileRim?: 'far' | 'near'
   onNote?: () => void
   hasNote?: boolean
   onReveal?: (id: string) => void
@@ -49,6 +51,9 @@ export function Seat({
       : lastMove ? actionText(lastMove) : ''
   const wager = seat.bet > 0 ? chip(seat.bet) : ''
   const contribution = wager ? `本街已投 ${wager}` : ''
+  const pricedWager = wager && setsPrice && lastMove && isAggressive(lastMove) && lastMove.amount === seat.bet
+    ? lastMove.all_in ? '全下' : lastMove.action === '加注' ? '加注至' : '下注'
+    : undefined
   const pileSize = wagerTiers.findIndex(limit => seat.bet <= limit) + 1
   const state = [
     seat.name,
@@ -76,6 +81,8 @@ export function Seat({
         winner ? 'seat--winner' : '',
       ].filter(Boolean).join(' ')}
       data-seat={seat.id}
+      data-rim={mobileRim}
+      data-priced-wager={Boolean(pricedWager) || undefined}
       style={style}
       aria-label={state}
     >
@@ -136,7 +143,7 @@ export function Seat({
               ))}
             </span>
             {seat.isHero && <span className="seat__wager-owner">你已投</span>}
-            <span>{wager}</span>
+            <span>{pricedWager && <span className="seat__wager-verb">{pricedWager} </span>}{wager}</span>
           </span>
         )}
       </div>

@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import type { Action, TableView } from '../types'
 import { actionText, isAggressive, splitSeatName, streetClass } from '../format'
 
-export function HandLog({ table }: { table: TableView }) {
+export function HandLog({ table, open, onOpenChange }: {
+  table: TableView
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
   const bodyRef = useRef<HTMLDivElement>(null)
   const summaryRef = useRef<HTMLElement>(null)
-  const [open, setOpen] = useState(false)
   const positions = new Map(table.seats.map(seat => [seat.id, seat.position]))
   const positionOf = (action: Action) => action.position ?? positions.get(action.seat_id ?? '')
   const latest = table.actions.at(-1)
@@ -27,11 +30,11 @@ export function HandLog({ table }: { table: TableView }) {
     <details className="panel log" aria-label="本手行动线" open={open} onKeyDown={event => {
       if (open && event.key === 'Escape') {
         event.stopPropagation()
-        setOpen(false)
+        onOpenChange(false)
         summaryRef.current?.focus()
       }
     }}>
-      <summary ref={summaryRef} className="record__summary" onClick={event => { event.preventDefault(); setOpen(!open) }}>
+      <summary ref={summaryRef} className="record__summary" onClick={event => { event.preventDefault(); onOpenChange(!open) }}>
         <span>本手行动线</span>
         <span className="log__preview">
           {recentActions.length === 0 ? '暂无动作' : recentActions.map((action, index) => {

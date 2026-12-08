@@ -42,7 +42,6 @@ export function Header({ table, pending, unconfirmed, busy, onToggleTeaching, on
         <span className="brand__pip" aria-hidden="true">♠</span>
         <div className="brand__text">
           <h1>牌桌手记</h1>
-          
         </div>
       </div>
 

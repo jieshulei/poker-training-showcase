@@ -1,16 +1,21 @@
+import { useEffect, useState } from 'react'
 import type { ActionKind, TeachingAdvice } from '../types'
 import { chip, label } from '../format'
 import { DecisionFacts } from './DecisionFacts'
 import { styleName } from './TableStylePicker'
 
-export function Coach({ advice, suggested, locked, lockedReason, busy, onApply }: {
+export function Coach({ advice, suggested, locked, lockedReason, busy, confirmAllIn, onApply }: {
   advice: TeachingAdvice
   suggested: { type: ActionKind; amount?: number } | null
   locked: boolean
   lockedReason?: string
   busy: boolean
+  confirmAllIn?: boolean
   onApply: () => void
 }) {
+  const [armed, setArmed] = useState(false)
+  useEffect(() => { if (locked || !confirmAllIn) setArmed(false) }, [locked, confirmAllIn])
+
   if (advice.status === 'unavailable') {
     return (
       <section className="coach coach--quiet" aria-label="教学建议" aria-live="polite">
@@ -47,10 +52,17 @@ export function Coach({ advice, suggested, locked, lockedReason, busy, onApply }
           className="btn btn--teach"
           disabled={disabled || busy}
           aria-busy={busy}
-          onClick={onApply}
+          onKeyDown={event => {
+            if (event.repeat && event.key === 'Enter') event.preventDefault()
+          }}
+          onClick={() => {
+            if (confirmAllIn && !armed) setArmed(true)
+            else { setArmed(false); onApply() }
+          }}
         >
-          {busy ? '处理中…' : `按建议${actionText}`}
+          {busy ? '处理中…' : confirmAllIn && armed ? `确认按建议${actionText}（全下）` : `按建议${actionText}`}
         </button>
+        {confirmAllIn && armed && <button type="button" className="btn" onClick={() => setArmed(false)}>取消确认</button>}
         <small>计入教学辅助，不计入独立决策样本。</small>
         {disabledReason && !busy && <p className="coach__warn">{disabledReason}</p>}
       </div>

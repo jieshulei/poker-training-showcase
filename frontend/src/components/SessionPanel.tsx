@@ -77,8 +77,10 @@ export function SessionPanel({ table }: { table: TableView }) {
   return (
     <details className="panel session" aria-label="本次训练">
       <summary className="record__summary">
-        本次训练
-        {hands > 0 && <span className="record__meta">已完成 {hands} 手</span>}
+        <span>本次训练</span>
+        <span className="session-summary">
+          {hands > 0 ? <>已完成 {hands} 手 <b className={net > 0 ? 'is-up' : net < 0 ? 'is-down' : ''}>{signedChip(net)}</b></> : '尚未完成牌局'}
+        </span>
       </summary>
 
       <div className="session__net">

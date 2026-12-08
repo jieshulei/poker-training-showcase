@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ActionBar } from './components/ActionBar'
@@ -156,12 +157,19 @@ describe('ActionBar', () => {
   it('shows the current pot threshold for a regular call and skips it for a short all-in', () => {
     const common = { pot: 2100, disabled: false, priceCallers: [], onAction: vi.fn() }
     const { rerender } = render(<ActionBar {...common} actions={[{ type: 'call', amount: 1850 }]} />)
-    expect(screen.getByText('底池跟注门槛 46.8%')).toBeInTheDocument()
+    expect(screen.getByText('跟注门槛').parentElement).toHaveTextContent('46.8%')
     expect(screen.queryByText('本价已跟 0 人')).not.toBeInTheDocument()
 
     rerender(<ActionBar {...common} actions={[{ type: 'call', amount: 400, all_in: true }]} />)
-    expect(screen.getByRole('button', { name: '跟注全下 4 bb' })).toBeEnabled()
-    expect(screen.queryByText(/底池跟注门槛/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '跟注全下 4 bb' }))
+    expect(common.onAction).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: '取消全下确认' }))
+    fireEvent.keyDown(window, { key: 'a' })
+    fireEvent.keyDown(window, { key: 'c', repeat: true })
+    expect(common.onAction).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: '确认跟注全下 4 bb' }))
+    expect(common.onAction).toHaveBeenCalledExactlyOnceWith('call', 400)
+    expect(screen.getByText('跟注门槛').parentElement).toHaveTextContent('—')
   })
 })
 
@@ -402,7 +410,11 @@ describe('HandLog', () => {
         { actor: 'Bot 3 · 筹码压力型', action: '下注', amount: 500, street: '翻牌', all_in: true, reason_tag: 'stack_to_pot_commit' },
       ],
     })
-    render(<HandLog table={log} />)
+    function LogHarness() {
+      const [open, setOpen] = useState(false)
+      return <HandLog table={log} open={open} onOpenChange={setOpen} />
+    }
+    render(<LogHarness />)
     expect(screen.getByText('本手行动线').closest('details')).not.toHaveAttribute('open')
     fireEvent.click(screen.getByText('本手行动线'))
     expect(screen.getByRole('heading', { name: '翻牌前' })).toBeInTheDocument()
@@ -428,7 +440,7 @@ describe('SessionPanel', () => {
     render(<SessionPanel table={sessionTable} />)
     expect(screen.getByText('本次训练').closest('details')).not.toHaveAttribute('open')
     fireEvent.click(screen.getByText('本次训练'))
-    expect(screen.getByText('+12.5 bb')).toBeInTheDocument()
+    expect(screen.getByText('记录净结果').parentElement).toHaveTextContent('+12.5 bb')
     expect(screen.getByText('9')).toBeInTheDocument()
     expect(screen.getByText('2')).toBeInTheDocument()
     expect(screen.getByText('高价格跟注')).toBeInTheDocument()

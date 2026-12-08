@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ActionKind, LegalAction, Seat } from '../types'
 import { chip, label, parseBbInput, positionNames } from '../format'
 import { PlayingCard } from './PlayingCard'
@@ -39,6 +39,7 @@ export function ActionBar({ actions, disabled, onAction, pot = 0, streetPutIn = 
   const [badInput, setBadInput] = useState(false)
   const [sheet, setSheet] = useState(false)
   const [details, setDetails] = useState(false)
+  const [armedCall, setArmedCall] = useState(false)
   const deckRef = useRef<HTMLElement>(null)
   const toggleRef = useRef<HTMLButtonElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -65,14 +66,28 @@ export function ActionBar({ actions, disabled, onAction, pot = 0, streetPutIn = 
   const choose = (value: number) => { setRaise(String(value / 100)); setBadInput(false) }
   const close = () => { setRaise(''); setBadInput(false); setSheet(false); toggleRef.current?.focus() }
   const openSizes = { small: [2, 2.5, 3, 4], medium: [4, 4.5, 5, 6], large: [10, 12, 15, 20] }
+  const potCandidates = PRESETS.map(preset => ({
+    label: preset.label,
+    value: Math.round((streetPutIn + toCall + preset.fraction * potAfterCall) / 100) * 100,
+  }))
   const candidates = preflop
     ? currentPrice && currentPrice > 100
       ? [2, 2.5, 3, 4].map(multiplier => ({ label: `${multiplier}×`, value: Math.round(currentPrice * multiplier / 50) * 50 }))
       : openSizes[opening ?? 'medium'].map(bb => ({ label: chip(bb * 100), value: bb * 100 }))
-    : PRESETS.map(preset => ({ label: preset.label, value: Math.round((streetPutIn + toCall + preset.fraction * potAfterCall) / 100) * 100 }))
-  const presets = candidates.filter((preset, index) => preset.value >= min && preset.value <= max
+    : potCandidates
+  const legalPresets = (sizes: typeof candidates) => sizes.filter((preset, index) => preset.value >= min && preset.value <= max
     && (!raiseAction?.all_in || preset.value !== max)
-    && candidates.findIndex(candidate => candidate.value === preset.value) === index)
+    && sizes.findIndex(candidate => candidate.value === preset.value) === index)
+  const presets = legalPresets(candidates)
+  const extraPresets = preflop ? legalPresets(potCandidates) : []
+
+  const presetButton = ({ label: text, value }: (typeof candidates)[number]) => (
+    <button key={value} type="button" className="preset" disabled={disabled}
+      aria-pressed={validRaise && amount === value} onClick={() => choose(value)}>
+      <span>{text}</span>
+      {text !== chip(value) && <b>{chip(value)}</b>}
+    </button>
+  )
 
   useEffect(() => {
     setBadInput(false)
@@ -86,7 +101,12 @@ export function ActionBar({ actions, disabled, onAction, pot = 0, streetPutIn = 
   }, [min, max, Boolean(raiseAction)])
 
   useEffect(() => {
-    if (disabled && !suspended) { setSheet(false); setRaise(''); setBadInput(false) }
+    if (disabled && !suspended) {
+      setSheet(false)
+      setRaise('')
+      setBadInput(false)
+      setArmedCall(false)
+    }
   }, [disabled, suspended])
 
   useEffect(() => {
@@ -105,9 +125,27 @@ export function ActionBar({ actions, disabled, onAction, pot = 0, streetPutIn = 
     return () => window.removeEventListener('keydown', onKey)
   }, [sheet, suspended])
 
+  useLayoutEffect(() => {
+    if (details && !suspended && window.matchMedia?.('(max-width: 899px)').matches) {
+      deckRef.current?.scrollIntoView?.({ block: 'nearest' })
+    }
+  }, [details, suspended])
+
+  const pressBasic = (action: LegalAction) => {
+    if (action.type === 'call' && action.all_in && !armedCall) {
+      setArmedCall(true)
+      return
+    }
+    onAction(action.type, action.amount)
+  }
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (disabled || suspended || sheet || event.repeat || event.isComposing) return
+      if (armedCall && event.key === 'Escape') {
+        setArmedCall(false)
+        return
+      }
       const element = document.activeElement as HTMLElement | null
       const tag = element?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || element?.isContentEditable) return
@@ -119,19 +157,24 @@ export function ActionBar({ actions, disabled, onAction, pot = 0, streetPutIn = 
         onAction('fold')
       } else if (key === 'c') {
         const target = find('check') ?? find('call')
-        if (target) { event.preventDefault(); onAction(target.type, target.amount) }
+        if (target) { event.preventDefault(); pressBasic(target) }
       } else if (key === 'r' && raiseAction) {
         event.preventDefault()
         setSheet(true)
-      } else if (key === 'a' && raiseAction?.all_in && raiseAction.max != null) {
-        event.preventDefault()
-        choose(raiseAction.max)
-        setSheet(true)
+      } else if (key === 'a') {
+        if (raiseAction?.all_in && raiseAction.max != null) {
+          event.preventDefault()
+          choose(raiseAction.max)
+          setSheet(true)
+        } else if (callAction?.all_in && !armedCall) {
+          event.preventDefault()
+          setArmedCall(true)
+        }
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [actions, disabled, suspended, sheet, onAction, raiseAction])
+  }, [actions, disabled, suspended, sheet, onAction, raiseAction, armedCall])
 
   const nudge = (delta: number) => {
     const current = raise === '' || !Number.isFinite(Number(raise)) ? min / 100 : Number(raise)
@@ -141,12 +184,13 @@ export function ActionBar({ actions, disabled, onAction, pot = 0, streetPutIn = 
   }
 
   const basicText = (action: LegalAction) => {
-    if (action.type === 'call') return `${action.all_in ? '跟注全下' : '跟注'} ${chip(action.amount ?? 0)}`
+    if (action.type === 'call') return `${action.all_in ? (armedCall ? '确认跟注全下' : '跟注全下') : '跟注'} ${chip(action.amount ?? 0)}`
     return label[action.type]
   }
 
   return (
     <section className="actionbar" aria-label="你的行动" data-open={sheet && !suspended} data-details={details} hidden={suspended} ref={deckRef}>
+      <h2 className="decision-title">轮到你</h2>
       <div className="actionbar__hero">
         <span className="eyebrow">你的手牌</span>
         <div className="actionbar__cards">
@@ -157,11 +201,45 @@ export function ActionBar({ actions, disabled, onAction, pot = 0, streetPutIn = 
           <span className="actionbar__stack">筹码 {chip(hero.stack)}</span>
         </div>}
       </div>
-      <button type="button" className="actionbar__details-toggle" aria-expanded={details} aria-controls="actionbar-details"
+      <button type="button" className="actionbar__details-toggle" aria-expanded={details} aria-controls="actionbar-details actionbar-price"
         disabled={disabled} onClick={() => setDetails(value => !value)}>决策详情</button>
 
       <div className="actionbar__main">
         <div className="actionbar__head">
+          <div className="actionbar__details" id="actionbar-details">
+            <div className="actionbar__turn">
+              <strong className="actionbar__position">
+                {hero?.position ? <><span className="position-mark">{hero.position}</span>{positionNames[hero.position]}</> : '轮到你行动'}
+              </strong>
+              <span className="actionbar__behind">
+                {playersToAct === 0 ? (callAction ? '跟注后无人待行动' : '过牌后无人待行动') : playersToAct != null
+                  ? `${callAction ? '跟后' : '过牌后'}待行动 ${behindPositions?.length ? behindPositions.join('、') : `${playersToAct} 人`}`
+                  : '待行动顺序未提供'}
+              </span>
+            </div>
+            {onMark && <button type="button" className="actionbar__mark" disabled={disabled || marked} onClick={onMark}>
+              {marked ? '已记下这个决定' : '记下这个决定'}
+            </button>}
+          </div>
+          <div className="actionbar__price" id="actionbar-price">
+            <dl className="price-metrics">
+              <div className={callAction ? 'price-metrics__call' : ''}>
+                <dt>{callAction ? '需补' : '当前行动'}</dt>
+                <dd>{callAction ? chip(toCall) : '可过牌'}</dd>
+              </div>
+              <div><dt>当前总池</dt><dd>{chip(pot)}</dd></div>
+              <div title={callAction?.all_in ? '全下跟注以实际可争底池为准' : '本次跟注 ÷（当前总池 + 本次跟注）。未计后续下注及分池。'}>
+                <dt>跟注门槛</dt><dd>{callThreshold ?? '—'}</dd>
+              </div>
+            </dl>
+            {callAction && (priceSource || !!priceCallers?.length) && (
+              <p className="price-source">
+                {priceSource && <span>{priceSource}</span>}
+                {!!priceCallers?.length && <span>本价已跟 {priceCallers.length} 人</span>}
+              </p>
+            )}
+          </div>
+
           <div className="actionbar__basic">
             {basic.map(action => (
               <button
@@ -170,9 +248,13 @@ export function ActionBar({ actions, disabled, onAction, pot = 0, streetPutIn = 
                 className={`btn ${action.type === 'fold' ? 'btn--fold' : 'btn--call'}`}
                 disabled={disabled}
                 title={action.type === 'fold' ? '弃牌（F）' : `${basicText(action)}（C）`}
-                onClick={() => onAction(action.type, action.amount)}
+                onKeyDown={event => {
+                  if (event.repeat && event.key === 'Enter') event.preventDefault()
+                }}
+                onClick={() => pressBasic(action)}
               >
-                {basicText(action)}
+                <span>{basicText(action)}</span>
+                <kbd aria-hidden="true">{action.type === 'fold' ? 'F' : 'C'}</kbd>
               </button>
             ))}
             {raiseAction && (
@@ -186,31 +268,14 @@ export function ActionBar({ actions, disabled, onAction, pot = 0, streetPutIn = 
                 title={`选择${sizingVerb}金额（R）`}
                 onClick={() => { if (sheet) close(); else setSheet(true) }}
               >
-                {sizingVerb}…
+                <span>{sizingVerb}…</span>
+                <kbd aria-hidden="true">R</kbd>
               </button>
             )}
           </div>
-          <div className="actionbar__details" id="actionbar-details">
-            <div className="actionbar__turn">
-              <strong className="actionbar__position">
-                {hero?.position ? <><span className="position-mark">{hero.position}</span>{positionNames[hero.position]}</> : '轮到你行动'}
-              </strong>
-              <span className="actionbar__behind">
-                {playersToAct === 0 ? (callAction ? '跟注后无人待行动' : '过牌后无人待行动') : playersToAct != null
-                  ? `${callAction ? '跟后' : '过牌后'}待行动 ${behindPositions?.length ? behindPositions.join('、') : `${playersToAct} 人`}`
-                  : '待行动顺序未提供'}
-              </span>
-            </div>
-            <div className={`actionbar__price${callAction ? '' : ' is-check'}`}>
-              {callAction && priceSource && <span>{priceSource}</span>}
-              <strong>{callAction ? `需补 ${chip(toCall)}` : '可过牌'}</strong>
-              {callThreshold && <span className="actionbar__odds" title="本次跟注 ÷（当前总池 + 本次跟注），未计后续下注和分池">底池跟注门槛 {callThreshold}</span>}
-              {!!priceCallers?.length && <span>本价已跟 {priceCallers.length} 人</span>}
-            </div>
-            {onMark && <button type="button" className="actionbar__mark" disabled={disabled || marked} onClick={onMark}>
-              {marked ? '已记下这个决定' : '记下这个决定'}
-            </button>}
-          </div>
+
+          {armedCall && <button type="button" className="btn cancel-call" disabled={disabled}
+            onClick={() => setArmedCall(false)}>取消全下确认</button>}
         </div>
 
         {raiseAction && (
@@ -250,18 +315,12 @@ export function ActionBar({ actions, disabled, onAction, pot = 0, streetPutIn = 
                 </div>
 
                 {presets.length > 0 && <div className="presets" aria-label={`${sizingVerb}尺度预设`}>
-                  {presets.map(({ label: text, value }) => (
-                    <button key={value} type="button" className="preset" disabled={disabled}
-                      aria-pressed={validRaise && amount === value} onClick={() => choose(value)}>
-                      <span>{text}</span>
-                      {text !== chip(value) && <b>{chip(value)}</b>}
-                    </button>
-                  ))}
+                  {presets.map(presetButton)}
                 </div>}
-                {raiseAction.all_in && raiseAction.max != null && (
-                  <button type="button" className="btn btn--allin" title="选择全下（A）" disabled={disabled}
-                    aria-pressed={Boolean(isShove)} onClick={() => choose(max)}>选全下 {chip(max)}</button>
-                )}
+                {extraPresets.length > 0 && <details className="raise__pot-sizes">
+                  <summary>按底池比例选额</summary>
+                  <div className="presets" aria-label="底池比例预设">{extraPresets.map(presetButton)}</div>
+                </details>}
                 <div className="raise__notes">
                   {validRaise ? <dl className="raise__cost" aria-label={`本次${sizingVerb}明细`}>
                     <div><dt>本次再投</dt><dd>{chip(investing)}</dd></div>
@@ -272,6 +331,11 @@ export function ActionBar({ actions, disabled, onAction, pot = 0, streetPutIn = 
                     disabled={disabled}>回看已记决定</button>}
                 </div>
 
+                <p className="raise__hint">预设只填金额<span className="raise__keys"> · A 选择全下 · Esc 收起</span></p>
+                {raiseAction.all_in && raiseAction.max != null && (
+                  <button type="button" className="btn btn--allin" title="选择全下（A）" disabled={disabled}
+                    aria-pressed={Boolean(isShove)} onClick={() => choose(max)}>选全下 {chip(max)}</button>
+                )}
                 <button
                   type="button"
                   className="btn btn--primary raise__submit"

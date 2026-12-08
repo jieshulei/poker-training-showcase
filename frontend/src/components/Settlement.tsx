@@ -36,6 +36,7 @@ export function Settlement({ result, seats = [], refunds = [], heroFolded, handI
       <div className="settlement__main">
         <span className="eyebrow">{number ? `第 ${number} 手` : '本手'} · <span>{reason}</span></span>
         {heroFolded && <span className="settlement__foldtag">你已弃牌</span>}
+        <strong className={`settlement__net ${tone}`}>{netText}</strong>
         <p className="settlement__facts">
           {result.winners.join('、')} 赢得底池 {chip(result.pot)}
         </p>
@@ -57,7 +58,6 @@ export function Settlement({ result, seats = [], refunds = [], heroFolded, handI
         )}
       </div>
       <div className="settlement__aside">
-        <strong className={`settlement__net ${tone}`}>{netText}</strong>
         <div className="settlement__buttons">
           {review && <button type="button" className="btn" aria-haspopup="dialog" aria-controls="hand-review"
             onClick={() => { dialog.current?.showModal(); setReviewOpen(true) }}>

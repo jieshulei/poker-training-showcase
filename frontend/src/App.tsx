@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import release from '../../backend/app/release.json'
 import { useTable } from './useTable'
 import { useTableSound } from './useTableSound'
@@ -20,6 +20,23 @@ import { DEFAULT_STYLE, styleName, TableStylePicker } from './components/TableSt
 import { Notice, WaitingStrip } from './components/Feedback'
 import { OpponentNoteDialog, SavedDecisions } from './components/TableStudy'
 
+const mobileHandLog = window.matchMedia('(max-width: 899px)')
+const expandedHandLog = window.matchMedia('(min-width: 1200px) and (min-height: 800px)')
+
+function subscribeToHandLogLayout(onChange: () => void) {
+  mobileHandLog.addEventListener('change', onChange)
+  expandedHandLog.addEventListener('change', onChange)
+  return () => {
+    mobileHandLog.removeEventListener('change', onChange)
+    expandedHandLog.removeEventListener('change', onChange)
+  }
+}
+
+function getHandLogLayout() {
+  if (mobileHandLog.matches) return 'table'
+  return expandedHandLog.matches ? 'expanded' : 'collapsed'
+}
+
 export default function App() {
   const sound = useTableSound()
   const tableState = useTable(sound.play)
@@ -29,6 +46,8 @@ export default function App() {
   const [style, setStyle] = useState(DEFAULT_STYLE)
   const [noting, setNoting] = useState<string | null>(null)
   const [recallOpen, setRecallOpen] = useState(false)
+  const [logOpen, setLogOpen] = useState<boolean>()
+  const logLayout = useSyncExternalStore(subscribeToHandLogLayout, getHandLogLayout)
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
   const { table, hero, heroTurn, busy, blocked, pending, notice, playback } = tableState
   const foldedResult = Boolean(table?.terminal && hero?.isFolded)
@@ -121,6 +140,7 @@ export default function App() {
 
   const frame = playback ? playbackView(playback, table) : null
   const visibleTable = frame?.table ?? table
+  const handLog = <HandLog table={visibleTable} open={logOpen ?? (logLayout === 'expanded')} onOpenChange={setLogOpen} />
   const teachingMode = table.settings?.teaching_mode ?? false
   const advice = table.teaching_advice
   const noteSeat = table.seats.find(seat => seat.id === noting)
@@ -212,60 +232,70 @@ export default function App() {
             onReveal={!frame && table.terminal ? tableState.revealReview : undefined}
             revealDisabled={blocked || settingsOpen || noting !== null || recallOpen}
             heroTurn={choosingAction}
-            actionLine={<HandLog table={visibleTable} />}
-            controls={controls ?? settlement}
+            actionLine={logLayout === 'table' ? handLog : undefined}
             presentation={frame ? {
               focus: frame.focus,
               thinking: frame.thinking,
               step: frame.step,
               showHands: frame.showHands,
+              returnsToDecision: heroTurn,
               result: table.result,
               onSkip: tableState.skipPlayback,
               folded: foldedResult,
             } : undefined}
           />
 
-          {!frame && table.terminal && !table.result && review}
-          {!frame && !table.terminal && !heroTurn && <WaitingStrip table={table} />}
-          {choosingAction && teachingMode && (advice || table.practice) && (
-            <div className="learning-panel">
-              {table.practice && (
-                <section className="coach coach--practice" aria-label="独立练习" aria-live="polite">
-                  <div className="coach__main">
-                    <h2>先想一步</h2>
-                    <p>{table.practice.question}</p>
-                  </div>
-                  {table.practice.hint && <DecisionFacts facts={table.practice.hint} />}
-                  {(!table.practice.hint || !advice) && (
-                    <div className="practice-actions">
-                      {!table.practice.hint && <button type="button" className="btn" disabled={blocked || settingsOpen}
-                        onClick={() => { void tableState.openCoach('hint') }}>看提示</button>}
-                      {!advice && <button type="button" className="btn" disabled={blocked || settingsOpen}
-                        onClick={() => { void tableState.openCoach('answer') }}>看答案</button>}
-                    </div>
-                  )}
-                </section>
-              )}
-              {advice && <Coach
-                advice={advice}
-                suggested={suggested}
-                locked={blocked || settingsOpen}
-                lockedReason={notice
-                  ? '上次行动结果尚未确认，重新读取牌桌后再使用建议。'
-                  : pending ? '正在处理上一项请求，完成后即可使用建议。' : undefined}
-                busy={pending === 'action'}
-                onApply={() => { if (suggested) void tableState.act(suggested.type, suggested.amount, Boolean(table.table_style)) }}
-              />}
-            </div>
-          )}
         </main>
 
-        <aside className="rail" aria-label="训练记录">
-          {table.study && <SavedDecisions entries={table.study.decisions} disabled={blocked || settingsOpen}
-            open={recallOpen} onOpen={() => setRecallOpen(true)} onClose={() => setRecallOpen(false)}
-            failed={notice !== null} saving={pending === 'study'}
-            update={request => { void tableState.updateStudy(request) }} />}
-          <SessionPanel table={visibleTable} />
+        <aside className="decision" aria-label="决策台">
+          <div className="decision__work">
+            {controls ?? settlement}
+            {!frame && table.terminal && !table.result && review}
+            {!frame && !table.terminal && !heroTurn && <WaitingStrip table={table} />}
+            {choosingAction && teachingMode && (advice || table.practice) && (
+              <div className="learning-panel">
+                {table.practice && (
+                  <section className="coach coach--practice" aria-label="独立练习" aria-live="polite">
+                    <div className="coach__main">
+                      <h2>先想一步</h2>
+                      <p>{table.practice.question}</p>
+                    </div>
+                    {table.practice.hint && <DecisionFacts facts={table.practice.hint} />}
+                    {(!table.practice.hint || !advice) && (
+                      <div className="practice-actions">
+                        {!table.practice.hint && <button type="button" className="btn" disabled={blocked || settingsOpen}
+                          onClick={() => { void tableState.openCoach('hint') }}>看提示</button>}
+                        {!advice && <button type="button" className="btn" disabled={blocked || settingsOpen}
+                          onClick={() => { void tableState.openCoach('answer') }}>看答案</button>}
+                      </div>
+                    )}
+                  </section>
+                )}
+                {advice && <Coach
+                  key={table.table_version ?? table.actions.length}
+                  advice={advice}
+                  confirmAllIn={Boolean(suggested && table.legal_actions.some(action => action.type === suggested.type
+                    && action.all_in && (action.type === 'call' || suggested.amount === action.max)))}
+                  suggested={suggested}
+                  locked={blocked || settingsOpen || noting !== null || recallOpen}
+                  lockedReason={notice
+                    ? '上次行动结果尚未确认，重新读取牌桌后再使用建议。'
+                    : pending ? '正在处理上一项请求，完成后即可使用建议。' : undefined}
+                  busy={pending === 'action'}
+                  onApply={() => { if (suggested) void tableState.act(suggested.type, suggested.amount, Boolean(table.table_style)) }}
+                />}
+              </div>
+            )}
+          </div>
+
+          <section className="rail" aria-label="训练记录">
+            {logLayout !== 'table' && handLog}
+            {table.study && <SavedDecisions entries={table.study.decisions} disabled={blocked || settingsOpen}
+              open={recallOpen} onOpen={() => setRecallOpen(true)} onClose={() => setRecallOpen(false)}
+              failed={notice !== null} saving={pending === 'study'}
+              update={request => { void tableState.updateStudy(request) }} />}
+            <SessionPanel table={visibleTable} />
+          </section>
         </aside>
       </div>
 

@@ -13,27 +13,49 @@ function seatPosition(index: number, count: number) {
   const edge = Math.max(Math.abs(x), Math.abs(y))
   // Keep upper wagers on the outer half of each seat so they clear the pot labels.
   const horizontalOffset = vertical ? (y < 0 ? -46 : 18) : 84
-  return {
-    '--seat-x': `${50 + 41 * x}%`,
-    '--seat-y': `${50 + 39 * y}%`,
+  const style = {
+    '--seat-x': `${50 + 38 * x}%`,
+    '--seat-y': `${50 + 40 * y}%`,
     '--wager-x': `${50 - horizontalOffset * x / edge}%`,
     '--wager-y': vertical ? (y < 0 ? 'calc(100% + 17px)' : '-17px') : `${50 - 38 * y / edge}%`,
   } as CSSProperties
+  if (index === 0) return { style }
+
+  // Hero is bottom center. Keep table order going counterclockwise from Hero.
+  const farCount = Math.ceil((count - 1) / 2)
+  const nearCount = count - 1 - farCount
+  const nearRight = Math.floor(nearCount / 2)
+  const lastFarSeat = nearRight + farCount
+  const isFar = index > nearRight && index <= lastFarSeat
+  const rowCount = isFar ? farCount : nearCount
+  const column = isFar ? lastFarSeat - index
+    : index <= nearRight ? nearCount - nearRight + index - 1 : index - lastFarSeat - 1
+  const corner = rowCount >= 3 && (column === 0 || column === rowCount - 1)
+
+  return {
+    mobileRim: isFar ? 'far' as const : 'near' as const,
+    style: {
+      ...style,
+      '--seat-row': isFar ? 1 : 3,
+      '--seat-column': 5 - rowCount + column * 2,
+      '--seat-arc': corner ? (isFar ? '9px' : '-8px') : '0px',
+    } as CSSProperties,
+  }
 }
 
-export function PokerTable({ table, heroTurn, presentation, actionLine, controls, onNote, onReveal, revealDisabled }: {
+export function PokerTable({ table, heroTurn, presentation, actionLine, onNote, onReveal, revealDisabled }: {
   table: TableView
   onNote?: (seat: string) => void
   onReveal?: (seat: string) => void
   revealDisabled?: boolean
   heroTurn: boolean
   actionLine?: ReactNode
-  controls?: ReactNode
   presentation?: {
     focus?: Action
     thinking?: { seatId: string; actor: string }
     step: PlaybackStep
     showHands: boolean
+    returnsToDecision?: boolean
     folded?: boolean
     result?: HandResult | null
     onSkip: () => void
@@ -99,17 +121,6 @@ export function PokerTable({ table, heroTurn, presentation, actionLine, controls
   const waitingFor = table.seats.find(seat => seat.id === table.current_actor)
   const revealSeat = table.terminal && !presentation ? onReveal : undefined
   const canRevealMore = revealSeat && table.seats.some(seat => !seat.isHero && !seat.cards?.length)
-  const folded = table.seats.filter(seat => !seat.isHero && seat.isFolded && !seat.bet && !stagedSeats.has(seat.id))
-  const foldedEntries = folded.map(seat => {
-    const { short } = splitSeatName(seat.name)
-    return (
-      <span className="folded-strip__item" key={seat.id}>
-        {short}
-        {seat.position && <i>{seat.position}</i>}
-        <b>{chip(seat.stack)}</b>
-      </span>
-    )
-  })
   const streetActions = table.actions.filter(action => (action.street ?? table.street) === table.street)
   const latestBySeat = new Map(streetActions.map(action => [splitSeatName(action.actor).short, action]))
   const callerCost = heroTurn && !table.terminal
@@ -136,7 +147,6 @@ export function PokerTable({ table, heroTurn, presentation, actionLine, controls
             <li key={street} aria-current={currentStreet === index ? 'step' : undefined}>{street}</li>
           ))}
         </ol>
-        {actionLine && <div className="table-history">{actionLine}</div>}
         {presentation
           ? <div className={presentation.folded ? 'fold-watch' : undefined}>
               <button className="table-skip" type="button" onClick={presentation.onSkip}>{presentation.folded ? '返回结算' : '跳过动画'}</button>
@@ -156,6 +166,7 @@ export function PokerTable({ table, heroTurn, presentation, actionLine, controls
         data-fixed-seats={Boolean(table.table_style) || undefined}
         data-turn={presentation ? 'playback' : heroTurn ? 'hero' : table.terminal ? 'terminal' : 'waiting'}
         data-playback={step?.kind}
+        data-returns-to-decision={presentation?.returnsToDecision || undefined}
       >
 
         <span className="felt__ring" aria-hidden="true" />
@@ -175,20 +186,8 @@ export function PokerTable({ table, heroTurn, presentation, actionLine, controls
             showCards={!centeredShowdown}
             heroCards={table.hero_cards}
             winner={seatIsWinner(seat, winners)}
-            style={seatPosition(index, table.seats.length)}
+            {...seatPosition(index, table.seats.length)}
           />
-        ))}
-
-        {!table.terminal && folded.length > 0 && (table.review_cards_revealed === undefined ? (
-          <div className="folded-strip" role="group" aria-label="已弃牌玩家">
-            <span className="folded-strip__label">已弃牌</span>
-            {foldedEntries}
-          </div>
-        ) : (
-          <details className="folded-strip folded-strip--collapsed">
-            <summary>已弃牌（{folded.length}）</summary>
-            <div>{foldedEntries}</div>
-          </details>
         ))}
 
         <div className="board" role="group" aria-label="公共牌与底池">
@@ -281,7 +280,7 @@ export function PokerTable({ table, heroTurn, presentation, actionLine, controls
         {flightSeats.map(id => <span key={id} className="playback-chip" data-flight-seat={id} aria-hidden="true" />)}
       </div>
 
-      {controls}
+      {actionLine && <div className="table-history">{actionLine}</div>}
 
       <p className="sr-only" aria-live="polite">{status}</p>
     </section>

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="用虚拟筹码体验一手九人现金桌练习，从翻前决策到结算和复盘。">
+    <meta name="theme-color" content="#f4f1e7">
+    <title>牌桌手记 · 项目演示</title>
+    <style>@@STYLE@@</style>
+  </head>
+  <body>
+    <header class="topbar wrap">
+      <a class="brand" href="#demo"><span class="brand-mark" aria-hidden="true">♠</span>牌桌手记</a>
+      <a href="https://github.com/jieshulei/poker-training-showcase">GitHub 源码 ↗</a>
+    </header>
+    <main id="demo" class="wrap">
+      <div class="intro">
+        <h1>九人德州扑克训练桌</h1>
+        <p>用虚拟筹码打一手。从翻前做选择，到手后逐个亮牌、复盘决定。</p>
+      </div>
+      <div class="game">
+        <section class="table" aria-label="九人牌桌">
+          <div class="table-head"><span id="street"></span><span>0.5 / 1 bb</span></div>
+          <div class="felt">
+            <div id="seats" class="seats"></div>
+            <div class="middle">
+              <div class="pot"><span>底池</span><strong id="pot"></strong></div>
+              <div id="board" class="cards" role="group" aria-label="公共牌"></div>
+            </div>
+          </div>
+        </section>
+        <section class="decision" aria-labelledby="turn">
+          <div class="hero">
+            <div id="hero-cards" class="cards" role="group" aria-label="你的底牌"></div>
+            <div><strong id="hero-position"></strong><span id="hero-stack"></span></div>
+          </div>
+          <h2 id="turn" tabindex="-1"></h2>
+          <p id="price" class="price"></p>
+          <div id="moves" class="moves" aria-label="可选动作"></div>
+          <p id="reveal-hint" class="reveal-hint" hidden>点击对手座位可看底牌。</p>
+          <span id="announce" class="visually-hidden" role="status"></span>
+          <details id="history" class="history">
+            <summary>本手行动线</summary>
+            <ol id="action-log"></ol>
+          </details>
+        </section>
+      </div>
+      <section id="review" class="review" aria-labelledby="review-title" hidden>
+        <h2 id="review-title" tabindex="-1">本手复盘</h2>
+        <p>回看引擎选出的关键决定，以及当时的底池和价格。</p>
+        <ol id="review-list"></ol>
+      </section>
+      <noscript><p>启用 JavaScript 可体验单手演示。项目源码和本机运行方式见 GitHub。</p></noscript>
+      <section class="project" aria-labelledby="project-title">
+        <h2 id="project-title">项目怎样运行</h2>
+        <p>网页演示采用牌局引擎生成的一手固定牌例。完整训练桌支持 6–9 人、可调下注、可选教练和断点续练。</p>
+        <dl>
+          <div><dt>牌局与结算</dt><dd>FastAPI 驱动牌局，用 PokerKit 对照校验合法行动。</dd></div>
+          <div><dt>前端交互</dt><dd>React 和 TypeScript 实现桌面与手机布局、动作播放和手后复盘。</dd></div>
+          <div><dt>训练进度</dt><dd>SQLite 按浏览器保存。过期操作会被拒绝，避免重复记账。</dd></div>
+        </dl>
+        @@GALLERY@@
+      </section>
+      <footer>牌桌手记 · 虚拟筹码训练 · @@VERSION@@</footer>
+    </main>
+    <script id="demo-data" type="application/json">@@DATA@@</script>
+    <script>@@SCRIPT@@</script>
+  </body>
+</html>

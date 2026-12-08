@@ -1,59 +1,296 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="牌桌手记的项目演示。查看真实牌局界面、手机加注流程和浏览器存档设计。">
-  <meta name="robots" content="noindex">
-  <title>牌桌手记 · 项目演示</title>
-  <link rel="stylesheet" href="showcase.css">
-  <script src="showcase.js" defer></script>
-</head>
-<body>
-  <header class="top">
-    <div class="wrap top-inner">
-      <a class="brand" href="#top"><span aria-hidden="true">♠</span> 牌桌手记</a>
-      <a class="repo" href="https://github.com/jieshulei/poker-training-showcase">GitHub 源码 <span aria-hidden="true">↗</span></a>
-    </div>
-  </header>
-  <main class="wrap" id="top">
-    <section class="intro" aria-labelledby="name">
-      <h1 id="name">牌桌手记</h1>
-      <p>用虚拟筹码模拟九人线下德州扑克。连续打牌，手后查看对手底牌并复盘关键决定。</p>
-      <p class="stack">React · TypeScript · FastAPI · SQLite</p>
-    </section>
-
-    <section class="gallery" aria-label="真实牌桌画面">
-      <figure class="desktop">
-        <figcaption>桌面牌桌</figcaption>
-        <a href="assets/table-desktop.png"><img src="assets/table-desktop.png" width="1366" height="820" alt="九人桌面牌桌，显示座位、盲注和本街下注"></a>
-      </figure>
-      <figure class="phone">
-        <figcaption>手机操作演示</figcaption>
-        <img id="phone-image" src="assets/table-phone.png" width="393" height="670" alt="手机九人牌桌，底部显示手牌与行动按钮">
-        <div class="steps" aria-label="切换手机实测画面">
-          <button type="button" aria-pressed="true" data-picture="table-phone.png" data-description="手机九人牌桌，底部显示手牌与行动按钮">看牌桌</button>
-          <button type="button" aria-pressed="false" data-picture="table-raise.png" data-description="手机加注面板，包含金额预设和确认按钮">看加注</button>
-          <button type="button" aria-pressed="false" data-picture="table-result.png" data-description="手机手后结算，可进入复盘或继续下一手">看结算</button>
-        </div>
-      </figure>
-    </section>
-
-    <section class="engineering" aria-labelledby="engineering">
-      <h2 id="engineering">工程实现</h2>
-      <div class="case-grid">
-        <article>
-          <h3>旧操作不会重复入池</h3>
-          <p>同一浏览器的两个标签页共享一桌。一页先确认下注，另一页的旧版本提交会收到 <code>409</code>，重新读取后可继续。</p>
-        </article>
-        <article>
-          <h3>各桌独立保存</h3>
-          <p>牌局与筹码按浏览器会话隔离。复跑中，重启服务后原浏览器回到同一手并完成下一次行动。</p>
-        </article>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="用虚拟筹码体验一手九人现金桌练习，从翻前决策到结算和复盘。">
+    <meta name="theme-color" content="#f4f1e7">
+    <title>牌桌手记 · 项目演示</title>
+    <style>:root {
+  color-scheme: light;
+  font: 15px/1.55 system-ui, 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  color: #192c25;
+  background: #f4f1e7;
+  --green: #22513e;
+  --muted: #52645a;
+  --paper: #fffcf3;
+  --line: #d6d4c5;
+  --gold: #f5cd7c;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+button, summary { font: inherit; cursor: pointer; }
+button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid #91600e; outline-offset: 3px; }
+a { color: var(--green); text-underline-offset: .22em; }
+.wrap { max-width: 1152px; width: calc(100% - 56px); margin-inline: auto; }
+.topbar { min-height: 67px; display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
+.brand { display: inline-flex; align-items: center; gap: 9px; color: inherit; text-decoration: none; font-size: 1.25rem; font-weight: 750; }
+.brand-mark { display: grid; place-items: center; width: 26px; height: 32px; background: var(--green); color: var(--paper); font-size: 22px; border-radius: 5px; transform: rotate(-9deg); }
+.intro { padding-block: 25px 20px; }
+.intro h1 { margin: 0; font-size: clamp(1.48rem, 4vw, 2.6rem); line-height: 1.15; letter-spacing: .01em; }
+.intro p { color: var(--muted); margin: 8px 0 0; }
+.game { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(285px, 1fr); gap: 14px; align-items: start; }
+.table { border-radius: 14px; background: #173a2c; color: #faf5e5; padding: 0 15px 15px; min-width: 0; }
+.table-head { min-height: 42px; display: flex; align-items: center; justify-content: space-between; font-size: .85rem; color: #dbe9df; }
+.table-head span:first-child::before { content: '•'; margin-right: 6px; color: #a6d4bc; }
+.felt { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(84px, 1fr) minmax(113px, 1.33fr) minmax(84px, 1fr); min-height: 347px; align-items: center; border: 3px double #75947c; border-radius: 37% / 31%; padding: 14px 13px; background: repeating-linear-gradient(126deg, #fffcf207 0 1px, transparent 1px 6px), radial-gradient(ellipse at 50% 20%, #397057, #254c3a 72%); }
+.seats { display: contents; }
+.seat { grid-row: var(--row); grid-column: var(--column); align-self: center; text-align: center; justify-self: center; min-width: 0; max-width: 100%; display: grid; justify-items: center; align-content: center; line-height: 1.15; position: relative; color: inherit; padding: 4px 3px; }
+button.seat { border: 0; min-width: 44px; min-height: 44px; border-radius: 7px; background: transparent; }
+button.seat:hover, button.seat[aria-pressed='true'] { background: #173a2c; }
+button.seat:focus-visible { outline-color: var(--gold); }
+.seat.is-folded { color: #c4d7c7; }
+.seat.sets-price .avatar { outline: 2px solid var(--gold); outline-offset: 2px; }
+.avatar { width: 26px; height: 26px; display: grid; place-items: center; margin-bottom: 4px; border-radius: 50%; background: #173a2c; border: 1px solid #90b2a1; font-size: .78rem; font-weight: 700; }
+.seat strong { font-size: .84rem; white-space: nowrap; }
+.seat small { display: block; font-size: .74rem; margin-top: 3px; white-space: nowrap; }
+.wager { color: var(--gold); }
+.middle { grid-row: 2; grid-column: 1 / -1; display: grid; justify-items: center; align-content: center; gap: 6px; min-width: 0; }
+.pot { display: flex; align-items: baseline; gap: 8px; }
+.pot span { font-size: .86rem; color: #e0ebdb; }
+.pot strong { font: 700 clamp(1.5rem, 3.8vw, 2.35rem)/1.2 Georgia, serif; }
+.cards { display: flex; gap: 4px; justify-content: center; }
+.card { width: clamp(26px, 5vw, 39px); height: clamp(37px, 6.5vw, 53px); display: grid; place-content: center; justify-items: center; line-height: .94; border-radius: 5px; padding: 2px; font: 700 1rem/1.1 Georgia, serif; color: #1d2b25; background: #fffdf3; border: 1px solid #dbd5c8; box-shadow: 0 1px 2px #071d1b2b; }
+.card.red { color: #a02f32; }
+.card .suit { font-size: .82em; }
+.seat .cards { position: absolute; inset: auto auto 50% 50%; transform: translate(-50%, -8%); }
+.seat .card { width: 20px; height: 27px; font-size: .72rem; }
+.decision, .review { background: var(--paper); border: 1px solid var(--line); border-radius: 13px; padding: clamp(10px, 2vw, 22px); }
+.hero { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--line); }
+.hero strong { font-size: .87rem; }
+.hero > div:last-child > span { display: block; color: var(--muted); font-size: .8rem; }
+.decision h2, .review h2, .project h2 { font-size: 1.24rem; line-height: 1.22; margin: 0 0 6px; }
+.price, .reveal-hint { font-size: .86rem; margin: 0 0 9px; color: var(--muted); }
+.moves { display: flex; flex-wrap: wrap; gap: 5px; }
+.move { font-size: .85rem; font-weight: 690; color: var(--green); border: 1px solid #adbeae; border-radius: 6px; min-height: 44px; padding: 4px 5px; background: #e7efe3; flex: 1 1 auto; }
+.move.primary { color: #fffdf6; background: #285a43; border-color: #285a43; }
+.move:hover { box-shadow: inset 0 0 0 1px currentColor; }
+.reveal-hint { margin-top: 7px; }
+.history { border-top: 1px solid var(--line); margin-top: 11px; padding-top: 3px; }
+summary { min-height: 44px; line-height: 44px; font-size: .88rem; font-weight: 720; }
+.history ol, .review ol { margin: 0; padding-left: 1.4em; font-size: .86rem; }
+.history ol { max-height: 164px; overflow-y: auto; }
+.history li + li, .review li + li { margin-top: 4px; }
+.review { margin-top: 12px; }
+.review p { color: var(--muted); margin-top: 4px; }
+.project { margin-top: 34px; border-top: 1px solid var(--line); padding-top: 22px; }
+.project p, .project dd { color: var(--muted); }
+.project dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.project dt { font-weight: 700; }
+.project dd { margin: 5px 0 0; }
+.product-images { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); gap: 10px; align-items: start; }
+.product-images figure { margin: 0; }
+.product-images img { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: 9px; }
+.product-images figcaption { margin-top: 4px; color: var(--muted); }
+footer { padding: 22px 0; color: var(--muted); font-size: .83rem; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 760px) {
+  .wrap { width: min(560px, calc(100% - 22px)); }
+  .topbar { min-height: 49px; }
+  .brand { font-size: 1.08rem; }
+  .brand-mark { width: 21px; height: 25px; font-size: 17px; }
+  .intro { padding-block: 14px 12px; }
+  .intro p { margin-top: 5px; font-size: .84rem; }
+  .game { display: block; }
+  .table { padding: 0 6px 8px; border-radius: 11px 11px 0 0; }
+  .table-head { min-height: 32px; padding-inline: 6px; }
+  .felt { border-radius: 22% / 22%; min-height: 235px; grid-template-rows: 70px minmax(72px, 1fr) 70px; padding: 7px 3px; }
+  .decision { border-top: none; border-radius: 0 0 11px 11px; padding-top: 7px; }
+  .decision h2 { font-size: 1.04rem; display: inline; }
+  .price { display: inline; margin: 0 0 0 5px; }
+  .hero { margin-bottom: 5px; padding-bottom: 6px; }
+  .hero .card { width: 26px; height: 33px; }
+  .moves { margin-top: 6px; }
+  .history { margin-top: 5px; padding-top: 0; }
+  .project { margin-top: 24px; }
+  .project dl { grid-template-columns: 1fr; gap: 10px; }
+}
+@media (max-width: 350px) {
+  .felt { min-height: 215px; grid-template-rows: 62px minmax(67px, 1fr) 62px; }
+  .seat strong { font-size: .76rem; }
+  .seat small { font-size: .7rem; }
+  .avatar { width: 20px; height: 20px; }
+}
+</style>
+  </head>
+  <body>
+    <header class="topbar wrap">
+      <a class="brand" href="#demo"><span class="brand-mark" aria-hidden="true">♠</span>牌桌手记</a>
+      <a href="https://github.com/jieshulei/poker-training-showcase">GitHub 源码 ↗</a>
+    </header>
+    <main id="demo" class="wrap">
+      <div class="intro">
+        <h1>九人德州扑克训练桌</h1>
+        <p>用虚拟筹码打一手。从翻前做选择，到手后逐个亮牌、复盘决定。</p>
       </div>
-      <a class="source" href="https://github.com/jieshulei/poker-training-showcase#本机运行">查看源码和本机运行步骤 <span aria-hidden="true">↗</span></a>
-    </section>
-  </main>
-  <footer class="wrap">界面来自 beta.18 实测。演示页可直接查看操作画面。</footer>
-</body>
+      <div class="game">
+        <section class="table" aria-label="九人牌桌">
+          <div class="table-head"><span id="street"></span><span>0.5 / 1 bb</span></div>
+          <div class="felt">
+            <div id="seats" class="seats"></div>
+            <div class="middle">
+              <div class="pot"><span>底池</span><strong id="pot"></strong></div>
+              <div id="board" class="cards" role="group" aria-label="公共牌"></div>
+            </div>
+          </div>
+        </section>
+        <section class="decision" aria-labelledby="turn">
+          <div class="hero">
+            <div id="hero-cards" class="cards" role="group" aria-label="你的底牌"></div>
+            <div><strong id="hero-position"></strong><span id="hero-stack"></span></div>
+          </div>
+          <h2 id="turn" tabindex="-1"></h2>
+          <p id="price" class="price"></p>
+          <div id="moves" class="moves" aria-label="可选动作"></div>
+          <p id="reveal-hint" class="reveal-hint" hidden>点击对手座位可看底牌。</p>
+          <span id="announce" class="visually-hidden" role="status"></span>
+          <details id="history" class="history">
+            <summary>本手行动线</summary>
+            <ol id="action-log"></ol>
+          </details>
+        </section>
+      </div>
+      <section id="review" class="review" aria-labelledby="review-title" hidden>
+        <h2 id="review-title" tabindex="-1">本手复盘</h2>
+        <p>回看引擎选出的关键决定，以及当时的底池和价格。</p>
+        <ol id="review-list"></ol>
+      </section>
+      <noscript><p>启用 JavaScript 可体验单手演示。项目源码和本机运行方式见 GitHub。</p></noscript>
+      <section class="project" aria-labelledby="project-title">
+        <h2 id="project-title">项目怎样运行</h2>
+        <p>网页演示采用牌局引擎生成的一手固定牌例。完整训练桌支持 6–9 人、可调下注、可选教练和断点续练。</p>
+        <dl>
+          <div><dt>牌局与结算</dt><dd>FastAPI 驱动牌局，用 PokerKit 对照校验合法行动。</dd></div>
+          <div><dt>前端交互</dt><dd>React 和 TypeScript 实现桌面与手机布局、动作播放和手后复盘。</dd></div>
+          <div><dt>训练进度</dt><dd>SQLite 按浏览器保存。过期操作会被拒绝，避免重复记账。</dd></div>
+        </dl>
+        <details><summary>完整训练桌实拍</summary><div class="product-images"><figure><img src="assets/table-desktop.webp" width="1366" height="820" alt="完整训练桌的桌面布局" loading="lazy"><figcaption>完整训练桌的桌面布局</figcaption></figure><figure><img src="assets/table-mobile.webp" width="393" height="670" alt="完整训练桌的手机布局" loading="lazy"><figcaption>完整训练桌的手机布局</figcaption></figure></div></details>
+      </section>
+      <footer>牌桌手记 · 虚拟筹码训练 · 0.2.0-beta.19</footer>
+    </main>
+    <script id="demo-data" type="application/json">{"root":0,"nodes":[{"street":"翻牌前","pot":2350,"community_cards":[],"hero_cards":["A♥","J♣"],"hero_id":"hero","terminal":false,"seats":[{"id":"hero","name":"你","stack":40000,"bet":0,"position":"BTN","isHero":true,"isDealer":true,"isFolded":false},{"id":"bot-1","name":"Bot 1","stack":19950,"bet":50,"position":"SB","isHero":false,"isDealer":false,"isFolded":false},{"id":"bot-2","name":"Bot 2","stack":19900,"bet":100,"position":"BB","isHero":false,"isDealer":false,"isFolded":false},{"id":"bot-3","name":"Bot 3","stack":40000,"bet":0,"position":"UTG","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-4","name":"Bot 4","stack":38900,"bet":1100,"position":"UTG+1","isHero":false,"isDealer":false,"isFolded":false},{"id":"bot-5","name":"Bot 5","stack":40000,"bet":0,"position":"UTG+2","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-6","name":"Bot 6","stack":18900,"bet":1100,"position":"LJ","isHero":false,"isDealer":false,"isFolded":false},{"id":"bot-7","name":"Bot 7","stack":20000,"bet":0,"position":"HJ","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-8","name":"Bot 8","stack":40000,"bet":0,"position":"CO","isHero":false,"isDealer":false,"isFolded":true}],"actions":[{"actor":"Bot 3","action":"弃牌","amount":0,"street":"翻牌前","position":"UTG"},{"actor":"Bot 4","action":"加注","amount":1100,"street":"翻牌前","position":"UTG+1"},{"actor":"Bot 5","action":"弃牌","amount":0,"street":"翻牌前","position":"UTG+2"},{"actor":"Bot 6","action":"跟注","amount":1100,"street":"翻牌前","position":"LJ"},{"actor":"Bot 7","action":"弃牌","amount":0,"street":"翻牌前","position":"HJ"},{"actor":"Bot 8","action":"弃牌","amount":0,"street":"翻牌前","position":"CO"}],"choices":[{"action":"fold","amount":null,"next":1},{"action":"call","amount":1100,"next":2},{"action":"raise","amount":2100,"next":7}]},{"street":"河牌","pot":0,"community_cards":["3♥","T♠","K♠","7♦","8♦"],"hero_cards":["A♥","J♣"],"hero_id":"hero","terminal":true,"seats":[{"id":"hero","name":"你","stack":40000,"bet":0,"position":"BTN","isHero":true,"isDealer":true,"isFolded":true},{"id":"bot-1","name":"Bot 1","stack":8500,"bet":0,"position":"SB","isHero":false,"isDealer":false,"isFolded":false},{"id":"bot-2","name":"Bot 2","stack":19900,"bet":0,"position":"BB","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-3","name":"Bot 3","stack":40000,"bet":0,"position":"UTG","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-4","name":"Bot 4","stack":34500,"bet":0,"position":"UTG+1","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-5","name":"Bot 5","stack":40000,"bet":0,"position":"UTG+2","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-6","name":"Bot 6","stack":37100,"bet":0,"position":"LJ","isHero":false,"isDealer":false,"isFolded":false},{"id":"bot-7","name":"Bot 7","stack":20000,"bet":0,"position":"HJ","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-8","name":"Bot 8","stack":40000,"bet":0,"position":"CO","isHero":false,"isDealer":false,"isFolded":true}],"actions":[{"actor":"Bot 3","action":"弃牌","amount":0,"street":"翻牌前","position":"UTG"},{"actor":"Bot 4","action":"加注","amount":1100,"street":"翻牌前","position":"UTG+1"},{"actor":"Bot 5","action":"弃牌","amount":0,"street":"翻牌前","position":"UTG+2"},{"actor":"Bot 6","action":"跟注","amount":1100,"street":"翻牌前","position":"LJ"},{"actor":"Bot 7","action":"弃牌","amount":0,"street":"翻牌前","position":"HJ"},{"actor":"Bot 8","action":"弃牌","amount":0,"street":"翻牌前","position":"CO"},{"actor":"你","action":"弃牌","amount":0,"street":"翻牌前","position":"BTN"},{"actor":"Bot 1","action":"跟注","amount":1100,"street":"翻牌前","position":"SB"},{"actor":"Bot 2","action":"弃牌","amount":100,"street":"翻牌前","position":"BB"},{"actor":"Bot 1","action":"过牌","amount":0,"street":"翻牌","position":"SB"},{"actor":"Bot 4","action":"过牌","amount":0,"street":"翻牌","position":"UTG+1"},{"actor":"Bot 6","action":"过牌","amount":0,"street":"翻牌","position":"LJ"},{"actor":"Bot 1","action":"过牌","amount":0,"street":"转牌","position":"SB"},{"actor":"Bot 4","action":"下注","amount":2000,"street":"转牌","position":"UTG+1"},{"actor":"Bot 6","action":"加注","amount":4400,"street":"转牌","position":"LJ"},{"actor":"Bot 1","action":"跟注","amount":4400,"street":"转牌","position":"SB"},{"actor":"Bot 4","action":"跟注","amount":4400,"street":"转牌","position":"UTG+1"},{"actor":"Bot 1","action":"下注","amount":6000,"street":"河牌","position":"SB"},{"actor":"Bot 4","action":"弃牌","amount":0,"street":"河牌","position":"UTG+1"},{"actor":"Bot 6","action":"跟注","amount":6000,"street":"河牌","position":"LJ"}],"choices":[],"result":{"reason":"showdown","winners":["Bot 6"],"pot":28600,"hero_net":0},"review":[{"street":"翻牌前","position":"BTN","pot":2350,"to_call":1100,"pot_odds_pct":31.9,"action":"弃牌","attention":[]}],"reveals":{"bot-1":["3♦","9♠"],"bot-2":["6♣","2♥"],"bot-3":["2♣","4♦"],"bot-4":["Q♥","J♦"],"bot-5":["9♥","7♠"],"bot-6":["7♣","2♦"],"bot-7":["6♦","A♣"],"bot-8":["5♣","8♥"]}},{"street":"翻牌","pot":4500,"community_cards":["3♥","T♠","K♠"],"hero_cards":["A♥","J♣"],"hero_id":"hero","terminal":false,"seats":[{"id":"hero","name":"你","stack":38900,"bet":0,"position":"BTN","isHero":true,"isDealer":true,"isFolded":false},{"id":"bot-1","name":"Bot 1","stack":18900,"bet":0,"position":"SB","isHero":false,"isDealer":false,"isFolded":false},{"id":"bot-2","name":"Bot 2","stack":19900,"bet":0,"position":"BB","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-3","name":"Bot 3","stack":40000,"bet":0,"position":"UTG","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-4","name":"Bot 4","stack":38900,"bet":0,"position":"UTG+1","isHero":false,"isDealer":false,"isFolded":false},{"id":"bot-5","name":"Bot 5","stack":40000,"bet":0,"position":"UTG+2","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-6","name":"Bot 6","stack":18900,"bet":0,"position":"LJ","isHero":false,"isDealer":false,"isFolded":false},{"id":"bot-7","name":"Bot 7","stack":20000,"bet":0,"position":"HJ","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-8","name":"Bot 8","stack":40000,"bet":0,"position":"CO","isHero":false,"isDealer":false,"isFolded":true}],"actions":[{"actor":"Bot 3","action":"弃牌","amount":0,"street":"翻牌前","position":"UTG"},{"actor":"Bot 4","action":"加注","amount":1100,"street":"翻牌前","position":"UTG+1"},{"actor":"Bot 5","action":"弃牌","amount":0,"street":"翻牌前","position":"UTG+2"},{"actor":"Bot 6","action":"跟注","amount":1100,"street":"翻牌前","position":"LJ"},{"actor":"Bot 7","action":"弃牌","amount":0,"street":"翻牌前","position":"HJ"},{"actor":"Bot 8","action":"弃牌","amount":0,"street":"翻牌前","position":"CO"},{"actor":"你","action":"跟注","amount":1100,"street":"翻牌前","position":"BTN"},{"actor":"Bot 1","action":"跟注","amount":1100,"street":"翻牌前","position":"SB"},{"actor":"Bot 2","action":"弃牌","amount":100,"street":"翻牌前","position":"BB"},{"actor":"Bot 1","action":"过牌","amount":0,"street":"翻牌","position":"SB"},{"actor":"Bot 4","action":"过牌","amount":0,"street":"翻牌","position":"UTG+1"},{"actor":"Bot 6","action":"过牌","amount":0,"street":"翻牌","position":"LJ"}],"choices":[{"action":"check","amount":null,"next":3}]},{"street":"转牌","pot":9900,"community_cards":["3♥","T♠","K♠","7♦"],"hero_cards":["A♥","J♣"],"hero_id":"hero","terminal":false,"seats":[{"id":"hero","name":"你","stack":38900,"bet":0,"position":"BTN","isHero":true,"isDealer":true,"isFolded":false},{"id":"bot-1","name":"Bot 1","stack":18900,"bet":0,"position":"SB","isHero":false,"isDealer":false,"isFolded":false},{"id":"bot-2","name":"Bot 2","stack":19900,"bet":0,"position":"BB","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-3","name":"Bot 3","stack":40000,"bet":0,"position":"UTG","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-4","name":"Bot 4","stack":36200,"bet":2700,"position":"UTG+1","isHero":false,"isDealer":false,"isFolded":false},{"id":"bot-5","name":"Bot 5","stack":40000,"bet":0,"position":"UTG+2","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-6","name":"Bot 6","stack":16200,"bet":2700,"position":"LJ","isHero":false,"isDealer":false,"isFolded":false},{"id":"bot-7","name":"Bot 7","stack":20000,"bet":0,"position":"HJ","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-8","name":"Bot 8","stack":40000,"bet":0,"position":"CO","isHero":false,"isDealer":false,"isFolded":true}],"actions":[{"actor":"Bot 3","action":"弃牌","amount":0,"street":"翻牌前","position":"UTG"},{"actor":"Bot 4","action":"加注","amount":1100,"street":"翻牌前","position":"UTG+1"},{"actor":"Bot 5","action":"弃牌","amount":0,"street":"翻牌前","position":"UTG+2"},{"actor":"Bot 6","action":"跟注","amount":1100,"street":"翻牌前","position":"LJ"},{"actor":"Bot 7","action":"弃牌","amount":0,"street":"翻牌前","position":"HJ"},{"actor":"Bot 8","action":"弃牌","amount":0,"street":"翻牌前","position":"CO"},{"actor":"你","action":"跟注","amount":1100,"street":"翻牌前","position":"BTN"},{"actor":"Bot 1","action":"跟注","amount":1100,"street":"翻牌前","position":"SB"},{"actor":"Bot 2","action":"弃牌","amount":100,"street":"翻牌前","position":"BB"},{"actor":"Bot 1","action":"过牌","amount":0,"street":"翻牌","position":"SB"},{"actor":"Bot 4","action":"过牌","amount":0,"street":"翻牌","position":"UTG+1"},{"actor":"Bot 6","action":"过牌","amount":0,"street":"翻牌","position":"LJ"},{"actor":"你","action":"过牌","amount":0,"street":"翻牌","position":"BTN"},{"actor":"Bot 1","action":"过牌","amount":0,"street":"转牌","position":"SB"},{"actor":"Bot 4","action":"下注","amount":2700,"street":"转牌","position":"UTG+1"},{"actor":"Bot 6","action":"跟注","amount":2700,"street":"转牌","position":"LJ"}],"choices":[{"action":"fold","amount":null,"next":4},{"action":"call","amount":2700,"next":5}]},{"street":"河牌","pot":0,"community_cards":["3♥","T♠","K♠","7♦","8♦"],"hero_cards":["A♥","J♣"],"hero_id":"hero","terminal":true,"seats":[{"id":"hero","name":"你","stack":38900,"bet":0,"position":"BTN","isHero":true,"isDealer":true,"isFolded":true},{"id":"bot-1","name":"Bot 1","stack":0,"bet":0,"position":"SB","isHero":false,"isDealer":false,"isFolded":false},{"id":"bot-2","name":"Bot 2","stack":19900,"bet":0,"position":"BB","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-3","name":"Bot 3","stack":40000,"bet":0,"position":"UTG","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-4","name":"Bot 4","stack":29150,"bet":0,"position":"UTG+1","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-5","name":"Bot 5","stack":40000,"bet":0,"position":"UTG+2","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-6","name":"Bot 6","stack":52050,"bet":0,"position":"LJ","isHero":false,"isDealer":false,"isFolded":false},{"id":"bot-7","name":"Bot 7","stack":20000,"bet":0,"position":"HJ","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-8","name":"Bot 8","stack":40000,"bet":0,"position":"CO","isHero":false,"isDealer":false,"isFolded":true}],"actions":[{"actor":"Bot 3","action":"弃牌","amount":0,"street":"翻牌前","position":"UTG"},{"actor":"Bot 4","action":"加注","amount":1100,"street":"翻牌前","position":"UTG+1"},{"actor":"Bot 5","action":"弃牌","amount":0,"street":"翻牌前","position":"UTG+2"},{"actor":"Bot 6","action":"跟注","amount":1100,"street":"翻牌前","position":"LJ"},{"actor":"Bot 7","action":"弃牌","amount":0,"street":"翻牌前","position":"HJ"},{"actor":"Bot 8","action":"弃牌","amount":0,"street":"翻牌前","position":"CO"},{"actor":"你","action":"跟注","amount":1100,"street":"翻牌前","position":"BTN"},{"actor":"Bot 1","action":"跟注","amount":1100,"street":"翻牌前","position":"SB"},{"actor":"Bot 2","action":"弃牌","amount":100,"street":"翻牌前","position":"BB"},{"actor":"Bot 1","action":"过牌","amount":0,"street":"翻牌","position":"SB"},{"actor":"Bot 4","action":"过牌","amount":0,"street":"翻牌","position":"UTG+1"},{"actor":"Bot 6","action":"过牌","amount":0,"street":"翻牌","position":"LJ"},{"actor":"你","action":"过牌","amount":0,"street":"翻牌","position":"BTN"},{"actor":"Bot 1","action":"过牌","amount":0,"street":"转牌","position":"SB"},{"actor":"Bot 4","action":"下注","amount":2700,"street":"转牌","position":"UTG+1"},{"actor":"Bot 6","action":"跟注","amount":2700,"street":"转牌","position":"LJ"},{"actor":"你","action":"弃牌","amount":0,"street":"转牌","position":"BTN"},{"actor":"Bot 1","action":"加注","amount":9750,"street":"转牌","position":"SB"},{"actor":"Bot 4","action":"跟注","amount":9750,"street":"转牌","position":"UTG+1"},{"actor":"Bot 6","action":"跟注","amount":9750,"street":"转牌","position":"LJ"},{"actor":"Bot 1","action":"下注","amount":9150,"street":"河牌","position":"SB"},{"actor":"Bot 4","action":"弃牌","amount":0,"street":"河牌","position":"UTG+1"},{"actor":"Bot 6","action":"跟注","amount":9150,"street":"河牌","position":"LJ"}],"choices":[],"result":{"reason":"showdown","winners":["Bot 6"],"pot":52050,"hero_net":-1100},"review":[{"street":"转牌","position":"BTN","pot":9900,"to_call":2700,"pot_odds_pct":21.4,"action":"弃牌","attention":[]}],"reveals":{"bot-1":["3♦","9♠"],"bot-2":["6♣","2♥"],"bot-3":["2♣","4♦"],"bot-4":["Q♥","J♦"],"bot-5":["9♥","7♠"],"bot-6":["7♣","2♦"],"bot-7":["6♦","A♣"],"bot-8":["5♣","8♥"]}},{"street":"河牌","pot":15300,"community_cards":["3♥","T♠","K♠","7♦","8♦"],"hero_cards":["A♥","J♣"],"hero_id":"hero","terminal":false,"seats":[{"id":"hero","name":"你","stack":36200,"bet":0,"position":"BTN","isHero":true,"isDealer":true,"isFolded":false},{"id":"bot-1","name":"Bot 1","stack":16200,"bet":0,"position":"SB","isHero":false,"isDealer":false,"isFolded":false},{"id":"bot-2","name":"Bot 2","stack":19900,"bet":0,"position":"BB","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-3","name":"Bot 3","stack":40000,"bet":0,"position":"UTG","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-4","name":"Bot 4","stack":36200,"bet":0,"position":"UTG+1","isHero":false,"isDealer":false,"isFolded":false},{"id":"bot-5","name":"Bot 5","stack":40000,"bet":0,"position":"UTG+2","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-6","name":"Bot 6","stack":16200,"bet":0,"position":"LJ","isHero":false,"isDealer":false,"isFolded":false},{"id":"bot-7","name":"Bot 7","stack":20000,"bet":0,"position":"HJ","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-8","name":"Bot 8","stack":40000,"bet":0,"position":"CO","isHero":false,"isDealer":false,"isFolded":true}],"actions":[{"actor":"Bot 3","action":"弃牌","amount":0,"street":"翻牌前","position":"UTG"},{"actor":"Bot 4","action":"加注","amount":1100,"street":"翻牌前","position":"UTG+1"},{"actor":"Bot 5","action":"弃牌","amount":0,"street":"翻牌前","position":"UTG+2"},{"actor":"Bot 6","action":"跟注","amount":1100,"street":"翻牌前","position":"LJ"},{"actor":"Bot 7","action":"弃牌","amount":0,"street":"翻牌前","position":"HJ"},{"actor":"Bot 8","action":"弃牌","amount":0,"street":"翻牌前","position":"CO"},{"actor":"你","action":"跟注","amount":1100,"street":"翻牌前","position":"BTN"},{"actor":"Bot 1","action":"跟注","amount":1100,"street":"翻牌前","position":"SB"},{"actor":"Bot 2","action":"弃牌","amount":100,"street":"翻牌前","position":"BB"},{"actor":"Bot 1","action":"过牌","amount":0,"street":"翻牌","position":"SB"},{"actor":"Bot 4","action":"过牌","amount":0,"street":"翻牌","position":"UTG+1"},{"actor":"Bot 6","action":"过牌","amount":0,"street":"翻牌","position":"LJ"},{"actor":"你","action":"过牌","amount":0,"street":"翻牌","position":"BTN"},{"actor":"Bot 1","action":"过牌","amount":0,"street":"转牌","position":"SB"},{"actor":"Bot 4","action":"下注","amount":2700,"street":"转牌","position":"UTG+1"},{"actor":"Bot 6","action":"跟注","amount":2700,"street":"转牌","position":"LJ"},{"actor":"你","action":"跟注","amount":2700,"street":"转牌","position":"BTN"},{"actor":"Bot 1","action":"跟注","amount":2700,"street":"转牌","position":"SB"},{"actor":"Bot 1","action":"过牌","amount":0,"street":"河牌","position":"SB"},{"actor":"Bot 4","action":"过牌","amount":0,"street":"河牌","position":"UTG+1"},{"actor":"Bot 6","action":"过牌","amount":0,"street":"河牌","position":"LJ"}],"choices":[{"action":"check","amount":null,"next":6}]},{"street":"河牌","pot":0,"community_cards":["3♥","T♠","K♠","7♦","8♦"],"hero_cards":["A♥","J♣"],"hero_id":"hero","terminal":true,"seats":[{"id":"hero","name":"你","stack":36200,"bet":0,"position":"BTN","isHero":true,"isDealer":true,"isFolded":false},{"id":"bot-1","name":"Bot 1","stack":16200,"bet":0,"position":"SB","isHero":false,"isDealer":false,"isFolded":false},{"id":"bot-2","name":"Bot 2","stack":19900,"bet":0,"position":"BB","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-3","name":"Bot 3","stack":40000,"bet":0,"position":"UTG","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-4","name":"Bot 4","stack":36200,"bet":0,"position":"UTG+1","isHero":false,"isDealer":false,"isFolded":false},{"id":"bot-5","name":"Bot 5","stack":40000,"bet":0,"position":"UTG+2","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-6","name":"Bot 6","stack":31500,"bet":0,"position":"LJ","isHero":false,"isDealer":false,"isFolded":false},{"id":"bot-7","name":"Bot 7","stack":20000,"bet":0,"position":"HJ","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-8","name":"Bot 8","stack":40000,"bet":0,"position":"CO","isHero":false,"isDealer":false,"isFolded":true}],"actions":[{"actor":"Bot 3","action":"弃牌","amount":0,"street":"翻牌前","position":"UTG"},{"actor":"Bot 4","action":"加注","amount":1100,"street":"翻牌前","position":"UTG+1"},{"actor":"Bot 5","action":"弃牌","amount":0,"street":"翻牌前","position":"UTG+2"},{"actor":"Bot 6","action":"跟注","amount":1100,"street":"翻牌前","position":"LJ"},{"actor":"Bot 7","action":"弃牌","amount":0,"street":"翻牌前","position":"HJ"},{"actor":"Bot 8","action":"弃牌","amount":0,"street":"翻牌前","position":"CO"},{"actor":"你","action":"跟注","amount":1100,"street":"翻牌前","position":"BTN"},{"actor":"Bot 1","action":"跟注","amount":1100,"street":"翻牌前","position":"SB"},{"actor":"Bot 2","action":"弃牌","amount":100,"street":"翻牌前","position":"BB"},{"actor":"Bot 1","action":"过牌","amount":0,"street":"翻牌","position":"SB"},{"actor":"Bot 4","action":"过牌","amount":0,"street":"翻牌","position":"UTG+1"},{"actor":"Bot 6","action":"过牌","amount":0,"street":"翻牌","position":"LJ"},{"actor":"你","action":"过牌","amount":0,"street":"翻牌","position":"BTN"},{"actor":"Bot 1","action":"过牌","amount":0,"street":"转牌","position":"SB"},{"actor":"Bot 4","action":"下注","amount":2700,"street":"转牌","position":"UTG+1"},{"actor":"Bot 6","action":"跟注","amount":2700,"street":"转牌","position":"LJ"},{"actor":"你","action":"跟注","amount":2700,"street":"转牌","position":"BTN"},{"actor":"Bot 1","action":"跟注","amount":2700,"street":"转牌","position":"SB"},{"actor":"Bot 1","action":"过牌","amount":0,"street":"河牌","position":"SB"},{"actor":"Bot 4","action":"过牌","amount":0,"street":"河牌","position":"UTG+1"},{"actor":"Bot 6","action":"过牌","amount":0,"street":"河牌","position":"LJ"},{"actor":"你","action":"过牌","amount":0,"street":"河牌","position":"BTN"}],"choices":[],"result":{"reason":"showdown","winners":["Bot 6"],"pot":15300,"hero_net":-3800},"review":[{"street":"河牌","position":"BTN","pot":15300,"to_call":0,"pot_odds_pct":0.0,"action":"过牌","attention":[]}],"reveals":{"bot-1":["3♦","9♠"],"bot-2":["6♣","2♥"],"bot-3":["2♣","4♦"],"bot-4":["Q♥","J♦"],"bot-5":["9♥","7♠"],"bot-6":["7♣","2♦"],"bot-7":["6♦","A♣"],"bot-8":["5♣","8♥"]}},{"street":"翻牌前","pot":0,"community_cards":[],"hero_cards":["A♥","J♣"],"hero_id":"hero","terminal":true,"seats":[{"id":"hero","name":"你","stack":42350,"bet":0,"position":"BTN","isHero":true,"isDealer":true,"isFolded":false},{"id":"bot-1","name":"Bot 1","stack":19950,"bet":0,"position":"SB","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-2","name":"Bot 2","stack":19900,"bet":0,"position":"BB","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-3","name":"Bot 3","stack":40000,"bet":0,"position":"UTG","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-4","name":"Bot 4","stack":38900,"bet":0,"position":"UTG+1","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-5","name":"Bot 5","stack":40000,"bet":0,"position":"UTG+2","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-6","name":"Bot 6","stack":18900,"bet":0,"position":"LJ","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-7","name":"Bot 7","stack":20000,"bet":0,"position":"HJ","isHero":false,"isDealer":false,"isFolded":true},{"id":"bot-8","name":"Bot 8","stack":40000,"bet":0,"position":"CO","isHero":false,"isDealer":false,"isFolded":true}],"actions":[{"actor":"Bot 3","action":"弃牌","amount":0,"street":"翻牌前","position":"UTG"},{"actor":"Bot 4","action":"加注","amount":1100,"street":"翻牌前","position":"UTG+1"},{"actor":"Bot 5","action":"弃牌","amount":0,"street":"翻牌前","position":"UTG+2"},{"actor":"Bot 6","action":"跟注","amount":1100,"street":"翻牌前","position":"LJ"},{"actor":"Bot 7","action":"弃牌","amount":0,"street":"翻牌前","position":"HJ"},{"actor":"Bot 8","action":"弃牌","amount":0,"street":"翻牌前","position":"CO"},{"actor":"你","action":"加注","amount":2100,"street":"翻牌前","position":"BTN"},{"actor":"Bot 1","action":"弃牌","amount":50,"street":"翻牌前","position":"SB"},{"actor":"Bot 2","action":"弃牌","amount":100,"street":"翻牌前","position":"BB"},{"actor":"Bot 4","action":"弃牌","amount":1100,"street":"翻牌前","position":"UTG+1"},{"actor":"Bot 6","action":"弃牌","amount":1100,"street":"翻牌前","position":"LJ"}],"choices":[],"result":{"reason":"fold","winners":["你"],"pot":3450,"hero_net":2350},"review":[{"street":"翻牌前","position":"BTN","pot":2350,"to_call":1100,"pot_odds_pct":31.9,"action":"加注","attention":["低权益主动下注且缺少明显阻断牌"]}],"reveals":{"bot-1":["3♦","9♠"],"bot-2":["6♣","2♥"],"bot-3":["2♣","4♦"],"bot-4":["Q♥","J♦"],"bot-5":["9♥","7♠"],"bot-6":["7♣","2♦"],"bot-7":["6♦","A♣"],"bot-8":["5♣","8♥"]}}]}</script>
+    <script>(() => {
+  'use strict';
+
+  const get = id => document.getElementById(id);
+  const { root, nodes } = JSON.parse(get('demo-data').textContent);
+  const positions = [[3, 3], [3, 4], [1, 4], [1, 3], [1, 2], [1, 1], [3, 1], [3, 2]];
+  const labels = { fold: '弃牌', check: '过牌', call: '跟注', raise: '加注至' };
+  const bb = value => `${value / 100} bb`;
+  const node = (tag, className = '', label = '') => {
+    const element = document.createElement(tag);
+    element.className = className;
+    element.textContent = label;
+    return element;
+  };
+
+  function cards(values) {
+    return values.map(value => {
+      const suit = value.slice(-1);
+      const card = node('span', `card${'♥♦'.includes(suit) ? ' red' : ''}`);
+      card.append(node('span', 'rank', value.slice(0, -1)), node('span', 'suit', suit));
+      return card;
+    });
+  }
+
+  function actionLabel(action) {
+    const name = action.action === '加注' ? '加注至' : action.action;
+    return action.amount ? `${name} ${bb(action.amount)}` : name;
+  }
+
+  function renderSeats(hand, aggressor) {
+    const seats = hand.seats.filter(seat => !seat.isHero).map((seat, index) => {
+      const element = node(hand.terminal ? 'button' : 'div', 'seat');
+      const [row, column] = positions[index];
+      element.style.setProperty('--row', row);
+      element.style.setProperty('--column', column);
+      if (seat.isFolded) element.classList.add('is-folded');
+      if (!hand.terminal && seat.name === aggressor?.actor) element.classList.add('sets-price');
+      const avatar = node('span', 'avatar', String(index + 1));
+      avatar.setAttribute('aria-hidden', 'true');
+      const identity = `${seat.name} ${seat.position}`;
+      const stack = seat.isFolded ? '已弃牌' : bb(seat.stack);
+      element.append(avatar, node('strong', '', identity), node('small', '', stack));
+      if (seat.bet) element.append(node('small', 'wager', `● ${bb(seat.bet)}`));
+      if (hand.terminal) {
+        const values = hand.reveals[seat.id];
+        const revealed = node('span', 'cards');
+        revealed.hidden = true;
+        revealed.append(...cards(values));
+        element.type = 'button';
+        element.setAttribute('aria-label', `查看 ${seat.name} 的底牌`);
+        element.setAttribute('aria-pressed', 'false');
+        element.addEventListener('click', () => {
+          revealed.hidden = !revealed.hidden;
+          element.setAttribute('aria-pressed', String(!revealed.hidden));
+          element.setAttribute('aria-label', revealed.hidden ? `查看 ${seat.name} 的底牌` : `收起 ${seat.name} 的底牌，${values.join('、')}`);
+          get('announce').textContent = revealed.hidden ? `已收起 ${seat.name} 的底牌` : `${seat.name} 的底牌是 ${values.join('、')}`;
+        });
+        element.append(revealed);
+      }
+      return element;
+    });
+    get('seats').replaceChildren(...seats);
+  }
+
+  function move(label, callback, primary = false) {
+    const button = node('button', `move${primary ? ' primary' : ''}`, label);
+    button.type = 'button';
+    button.addEventListener('click', callback);
+    return button;
+  }
+
+  function openReview(steps) {
+    const entries = steps.map(step => {
+      const item = node('li');
+      const priced = step.to_call ? `，需补 ${bb(step.to_call)}，跟注门槛 ${step.pot_odds_pct}%` : '';
+      item.append(node('strong', '', `${step.street} · ${step.position} · ${step.action}`));
+      item.append(document.createTextNode(`。当时底池 ${bb(step.pot)}${priced}。`));
+      return item;
+    });
+    get('review-list').replaceChildren(...entries);
+    get('review').hidden = false;
+    get('review-title').focus();
+  }
+
+  function render(index, focus = false) {
+    const hand = nodes[index];
+    const hero = hand.seats.find(seat => seat.id === hand.hero_id);
+    const aggressor = [...hand.actions].reverse().find(action => action.street === hand.street && ['加注', '下注'].includes(action.action));
+    get('street').textContent = hand.terminal ? '本手结束' : hand.street;
+    get('pot').textContent = bb(hand.result?.pot ?? hand.pot);
+    get('board').replaceChildren(...cards(hand.community_cards));
+    get('hero-cards').replaceChildren(...cards(hand.hero_cards));
+    get('hero-position').textContent = `你 · ${hero.position}${hero.isDealer ? ' · 庄家' : ''}`;
+    get('hero-stack').textContent = `剩余 ${bb(hero.stack)}`;
+    get('review').hidden = true;
+    get('reveal-hint').hidden = !hand.terminal;
+    get('announce').textContent = '';
+    renderSeats(hand, aggressor);
+    get('action-log').replaceChildren(...hand.actions.map(action =>
+      node('li', '', `${action.street} · ${action.position ?? ''} ${action.actor} · ${actionLabel(action)}`),
+    ));
+
+    if (hand.terminal) {
+      const { hero_net: net, winners, reason } = hand.result;
+      get('turn').textContent = net === 0 ? '本手净变化 0 bb' : `你净${net > 0 ? '赢' : '亏'} ${bb(Math.abs(net))}`;
+      get('price').textContent = `${hero.isFolded ? '你已弃牌 · ' : ''}${reason === 'showdown' ? '摊牌' : '弃牌结算'} · ${winners.join('、')} 获得底池`;
+      get('moves').replaceChildren(move('复盘这手', () => openReview(hand.review), true), move('重打一手', () => render(root, true)));
+    } else {
+      const call = hand.choices.find(choice => choice.action === 'call');
+      get('turn').textContent = '轮到你';
+      get('price').textContent = call ? `需补 ${bb(call.amount)}` : '当前无需补筹码';
+      const controls = hand.choices.map(({ action, amount, next }) =>
+        move(`${labels[action]}${amount ? ` ${bb(amount)}` : ''}`, () => render(next, true), ['check', 'call'].includes(action)),
+      );
+      get('moves').replaceChildren(...controls);
+    }
+    if (focus) get('turn').focus({ preventScroll: true });
+  }
+
+  render(root);
+})();
+</script>
+  </body>
 </html>
