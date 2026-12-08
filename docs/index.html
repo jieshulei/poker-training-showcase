@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="牌桌手记的项目演示。查看真实牌局界面、手机加注流程和浏览器存档设计。">
+  <meta name="robots" content="noindex">
+  <title>牌桌手记 · 项目演示</title>
+  <link rel="stylesheet" href="showcase.css">
+  <script src="showcase.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="#top"><span aria-hidden="true">♠</span> 牌桌手记</a>
+      <a class="repo" href="https://github.com/jieshulei/poker-training-showcase">GitHub 源码 <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main class="wrap" id="top">
+    <section class="intro" aria-labelledby="name">
+      <h1 id="name">牌桌手记</h1>
+      <p>用虚拟筹码模拟九人线下德州扑克。连续打牌，手后查看对手底牌并复盘关键决定。</p>
+      <p class="stack">React · TypeScript · FastAPI · SQLite</p>
+    </section>
+
+    <section class="gallery" aria-label="真实牌桌画面">
+      <figure class="desktop">
+        <figcaption>桌面牌桌</figcaption>
+        <a href="assets/table-desktop.png"><img src="assets/table-desktop.png" width="1366" height="820" alt="九人桌面牌桌，显示座位、盲注和本街下注"></a>
+      </figure>
+      <figure class="phone">
+        <figcaption>手机操作演示</figcaption>
+        <img id="phone-image" src="assets/table-phone.png" width="393" height="670" alt="手机九人牌桌，底部显示手牌与行动按钮">
+        <div class="steps" aria-label="切换手机实测画面">
+          <button type="button" aria-pressed="true" data-picture="table-phone.png" data-description="手机九人牌桌，底部显示手牌与行动按钮">看牌桌</button>
+          <button type="button" aria-pressed="false" data-picture="table-raise.png" data-description="手机加注面板，包含金额预设和确认按钮">看加注</button>
+          <button type="button" aria-pressed="false" data-picture="table-result.png" data-description="手机手后结算，可进入复盘或继续下一手">看结算</button>
+        </div>
+      </figure>
+    </section>
+
+    <section class="engineering" aria-labelledby="engineering">
+      <h2 id="engineering">工程实现</h2>
+      <div class="case-grid">
+        <article>
+          <h3>旧操作不会重复入池</h3>
+          <p>同一浏览器的两个标签页共享一桌。一页先确认下注，另一页的旧版本提交会收到 <code>409</code>，重新读取后可继续。</p>
+        </article>
+        <article>
+          <h3>各桌独立保存</h3>
+          <p>牌局与筹码按浏览器会话隔离。复跑中，重启服务后原浏览器回到同一手并完成下一次行动。</p>
+        </article>
+      </div>
+      <a class="source" href="https://github.com/jieshulei/poker-training-showcase#本机运行">查看源码和本机运行步骤 <span aria-hidden="true">↗</span></a>
+    </section>
+  </main>
+  <footer class="wrap">界面来自 beta.18 实测。演示页可直接查看操作画面。</footer>
+</body>
+</html>

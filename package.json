@@ -1,0 +1,13 @@
+{
+  "name": "poker-training-system",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "frontend:dev": "npm --workspace frontend run dev",
+    "frontend:test": "npm --workspace frontend run test -- --run",
+    "frontend:build": "npm --workspace frontend run build"
+  }
+}

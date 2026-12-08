@@ -1,0 +1,42 @@
+# 可复现 Python 依赖解析快照（2026-11-05 实读）
+#
+# 来源：本机 backend\.venv（CPython 3.12.14 / pip 25.0.1）
+#   backend\.venv\Scripts\python.exe -m pip freeze
+#
+# 用法：新建 3.12 虚拟环境后先 `pip install -e "backend[dev,test]"`，
+# 再 `pip install -r backend/requirements.lock.txt` 把传递依赖钉到以下版本。
+# 本机 `-e` 可编辑安装路径是机器相关项，已移除；项目本身由前一条命令安装。
+#
+# 边界：这是已解析版本快照，不是带哈希的跨平台锁文件；未使用 pip-compile /
+# 哈希锁 / 跨平台 wheel 锁定，不能据此宣称已在其他系统或 Python 版本
+# （含 3.11、3.13）验证通过。pyproject.toml 只声明 requires-python >=3.11。
+
+annotated-doc==0.0.5
+annotated-types==0.8.0
+anyio==4.14.2
+certifi==2026.10.18
+click==8.5.0
+colorama==0.4.6
+fastapi==0.141.1
+h11==0.16.0
+httpcore==1.0.9
+httptools==0.8.0
+httpx==0.28.1
+idna==3.19
+iniconfig==2.3.0
+packaging==26.3
+pluggy==1.6.0
+pokerkit==0.7.4
+pydantic==2.13.5
+pydantic_core==2.46.5
+Pygments==2.21.0
+pytest==9.1.1
+python-dotenv==1.2.3
+PyYAML==6.0.3
+ruff==0.17.2
+starlette==1.6.0
+typing-inspection==0.4.4
+typing_extensions==4.16.0
+uvicorn==0.52.4
+watchfiles==1.2.0
+websockets==17.1

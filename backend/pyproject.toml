@@ -1,0 +1,25 @@
+[project]
+name = "poker-training-backend"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["fastapi>=0.115", "pokerkit==0.7.4", "uvicorn[standard]>=0.30"]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "httpx>=0.27"]
+dev = ["ruff>=0.17"]
+
+[tool.setuptools.package-data]
+app = ["release.json", "review_comparison_cards.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["poker_training_backend.egg-info"]
+
+[tool.ruff.lint]
+# 保守集：错误与未用导入 + 导入排序；风格化规则不进门槛。
+select = ["E4", "E711", "E712", "E713", "E714", "E9", "F", "I"]
