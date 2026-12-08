@@ -1,6 +1,8 @@
 .venv/
 node_modules/
 frontend/dist/
+frontend/dist-browser/
+.browser-vendor/
 local-data/
 __pycache__/
 .pytest_cache/

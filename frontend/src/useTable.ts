@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './api'
+import { browserPlay } from './browser/transport'
 import type { ActionKind, StudyUpdate, TableStyle, TableView, TrainingSettings } from './types'
 import { PACE_STORAGE_KEY, startPlayback, type ActionPace, type TablePlayback } from './tablePlayback'
 import { actionCue, playbackCue, snapshotCue, type TableCue } from './tableCues'
@@ -40,9 +41,9 @@ function canAnimate() {
  * snapshot stays on screen, every control is locked, and only a fresh GET can
  * clear the uncertainty.
  */
-export function useTable(playSound: (cue?: TableCue) => void) {
-  const [table, setTable] = useState<TableView | null>(null)
-  const [loading, setLoading] = useState(true)
+export function useTable(playSound: (cue?: TableCue) => void, preview?: TableView, engineReady = true) {
+  const [table, setTable] = useState<TableView | null>(preview ?? null)
+  const [loading, setLoading] = useState(!preview)
   const [offline, setOffline] = useState<string | null>(null)
   const [pending, setPending] = useState<PendingKind | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -103,18 +104,20 @@ export function useTable(playSound: (cue?: TableCue) => void) {
   }, [playSound, playback, skipPlayback])
 
   const load = useCallback(async () => {
-    setLoading(true)
+    if (!engineReady) return
+    if (!preview) setLoading(true)
     setOffline(null)
     try {
       const snapshot = await api.table()
       confirmed.current = snapshot
       setTable(snapshot)
     } catch {
-      setOffline('无法连接本地训练桌。请确认后端服务已启动，然后重试。')
+      if (preview) setTable(null)
+      setOffline(browserPlay ? '检查网络后，可重新读取这桌牌。' : '无法连接本地训练桌。请确认后端服务已启动，然后重试。')
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [engineReady, preview])
 
   useEffect(() => { void load() }, [load])
 
@@ -123,7 +126,7 @@ export function useTable(playSound: (cue?: TableCue) => void) {
     operation: () => Promise<TableView>,
     failure: Notice,
   ) => {
-    if (inFlight.current || playing.current || (unconfirmed.current && kind !== 'refresh')) return false
+    if (!engineReady || !confirmed.current || inFlight.current || playing.current || (unconfirmed.current && kind !== 'refresh')) return false
     inFlight.current = true
     setPending(kind)
     try {
@@ -169,7 +172,7 @@ export function useTable(playSound: (cue?: TableCue) => void) {
       inFlight.current = false
       setPending(null)
     }
-  }, [playSound, actionPace])
+  }, [playSound, actionPace, engineReady])
 
   const act = useCallback((type: ActionKind, amount?: number, viaCoach = false) =>
     run('action', () => viaCoach ? api.action(type, amount, true) : api.action(type, amount), {
@@ -248,7 +251,7 @@ export function useTable(playSound: (cue?: TableCue) => void) {
   const hero = table?.seats.find(seat => seat.isHero)
   const heroTurn = Boolean(table && !table.terminal && table.current_actor === table.hero_id)
   const busted = Boolean(table?.terminal && hero?.stack === 0)
-  const busy = pending !== null || playback !== null
+  const busy = !engineReady || (Boolean(preview) && !confirmed.current) || pending !== null || playback !== null
   const blocked = busy || notice !== null
 
   return {

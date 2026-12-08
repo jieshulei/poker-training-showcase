@@ -2,15 +2,15 @@
 
 《牌桌手记》模拟九人线下德州扑克现金桌。玩家使用虚拟筹码练习下注判断，可以在结算后逐个亮牌，回看当时的位置、价格与行动。
 
-[在线打一手](https://jieshulei.github.io/poker-training-showcase/) · [本机启动](#本机运行) · [牌局服务](backend/app/main.py) · [浏览器存档](backend/app/table_sessions.py)
+[在线打开 beta.19 牌桌](https://jieshulei.github.io/poker-training-showcase/) · [本机启动](#本机运行) · [牌局服务](backend/app/main.py) · [浏览器存档](backend/app/table_sessions.py)
 
 [![完整训练桌的桌面布局](docs/assets/table-desktop.webp)](https://jieshulei.github.io/poker-training-showcase/)
 
 ## 试玩入口
 
-在线演示无需账号。它使用真实牌局引擎导出的一手九人牌例，可以选择弃牌、跟注或固定加注，继续打到结算，再点对手位置查看底牌或打开复盘。演示流程在浏览器内运行。
+在线直接打开与本机版相同的 beta.19 React 牌桌。网页会自动初始化原牌局引擎，无需登录、手动下载或安装。可以自选合法加注金额，打到结算后点头像亮牌、打开复盘或继续下一手。在线牌局运行在当前网页，刷新会重新开桌。
 
-完整训练桌可从源码启动，支持 6–9 人、连续开局、自定义下注、可选教练和 SQLite 续练。桌面把价格、行动与行动线集中在右侧。手机优先展示座序、筹码、底池和操作，详情按需展开。
+桌面把价格、操作与行动线集中在右侧。手机优先展示座序、筹码、底池和操作，详情按需展开。本机启动支持 SQLite 存档续练。 [离线单手演示](https://github.com/jieshulei/poker-training-showcase/releases/download/v0.2.0-beta.19/poker-training-demo.html)
 
 ## 两处实现
 
@@ -36,4 +36,14 @@ New-Item -ItemType Directory -Force local-data | Out-Null
 npm --workspace frontend run test -- --run
 ```
 
-在线演示源码在 [`showcase/`](showcase/)。要重录牌例，先安装 `backend[test]` 依赖，再执行 [`record_showcase.py`](scripts/record_showcase.py)。静态页与离线 HTML 由 [`build_showcase.py`](scripts/build_showcase.py)生成。两段脚本均支持 `--help`。
+## 构建在线入口
+
+先完成本机运行小节中的 Python 环境和项目依赖安装，再在仓库根目录运行。
+
+```powershell
+npm ci
+& .\.venv\Scripts\python.exe scripts/prepare-browser.py .browser-vendor
+& .\.venv\Scripts\python.exe scripts/build-browser.py --vendor .browser-vendor
+```
+
+构建产物在 `frontend/dist-browser/`。GitHub Pages 从 `main` 分支的 `docs/` 发布该产物。浏览器通过 Web Worker 调用原牌局服务，运行资源随站点提供。 [浏览器入口源码](frontend/src/browser/)

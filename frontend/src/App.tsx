@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import release from '../../backend/app/release.json'
+import { browserPlay } from './browser/transport'
+import type { TableView } from './types'
 import { useTable } from './useTable'
 import { useTableSound } from './useTableSound'
 import { playbackView } from './tablePlayback'
@@ -37,9 +39,12 @@ function getHandLogLayout() {
   return expandedHandLog.matches ? 'expanded' : 'collapsed'
 }
 
-export default function App() {
+export default function App({ preview, engineReady = true }: {
+  preview?: TableView
+  engineReady?: boolean
+} = {}) {
   const sound = useTableSound()
-  const tableState = useTable(sound.play)
+  const tableState = useTable(sound.play, preview, engineReady)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [entered, setEntered] = useState(false)
   const [choosingStyle, setChoosingStyle] = useState(false)
@@ -81,7 +86,7 @@ export default function App() {
         <div className="boot__card">
           <span className="boot__pip" aria-hidden="true">♠</span>
           <h1>正在铺开牌桌</h1>
-          <p>读取本地训练状态…</p>
+          <p>{browserPlay ? '读取训练状态…' : '读取本地训练状态…'}</p>
         </div>
       </main>
     )
@@ -92,7 +97,7 @@ export default function App() {
       <main className="boot">
         <div className="boot__card">
           <span className="boot__pip" aria-hidden="true">♠</span>
-          <h1>连不上本地训练桌</h1>
+          <h1>{browserPlay ? '暂时读不到牌桌' : '连不上本地训练桌'}</h1>
           <p>{tableState.offline ?? '暂无牌局数据。'}</p>
           <button type="button" className="btn btn--primary" onClick={() => { void tableState.load() }}>重试连接</button>
         </div>
