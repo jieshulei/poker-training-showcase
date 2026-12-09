@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './api'
 import { browserPlay } from './browser/transport'
+import { trialPlay } from './trial/transport'
 import type { ActionKind, StudyUpdate, TableStyle, TableView, TrainingSettings } from './types'
 import { PACE_STORAGE_KEY, startPlayback, type ActionPace, type TablePlayback } from './tablePlayback'
 import { actionCue, playbackCue, snapshotCue, type TableCue } from './tableCues'
@@ -113,7 +114,8 @@ export function useTable(playSound: (cue?: TableCue) => void, preview?: TableVie
       setTable(snapshot)
     } catch {
       if (preview) setTable(null)
-      setOffline(browserPlay ? '检查网络后，可重新读取这桌牌。' : '无法连接本地训练桌。请确认后端服务已启动，然后重试。')
+      setOffline(trialPlay ? '刷新本页后可重开这手牌。'
+        : browserPlay ? '检查网络后，可重新读取这桌牌。' : '无法连接本地训练桌。请确认后端服务已启动，然后重试。')
     } finally {
       setLoading(false)
     }
@@ -137,7 +139,7 @@ export function useTable(playSound: (cue?: TableCue) => void, preview?: TableVie
         && snapshot.seats.some(seat => seat.isHero && seat.isFolded)
       const replayPace = folded && actionPace === 'fast' ? 'standard' : actionPace
       const timeline = kind === 'action' && canAnimate() ? startPlayback(previous, snapshot, replayPace) : null
-      const sequence = folded ? null : timeline
+      const sequence = folded || trialPlay ? null : timeline
       if (kind === 'action') {
         setFoldReplay(folded ? timeline : null)
       } else if (kind === 'hand' || kind === 'rebuy' || kind === 'seats' || kind === 'refresh'
@@ -245,7 +247,7 @@ export function useTable(playSound: (cue?: TableCue) => void, preview?: TableVie
   const refresh = useCallback(() =>
     run('refresh', () => api.table(), {
       title: '仍然无法读取牌桌',
-      message: '本地服务可能未运行或正在重启。修好后再次读取，确认牌局再继续。',
+      message: trialPlay ? '刷新本页后可从同一手的翻牌前重新开始。' : '本地服务可能未运行或正在重启。修好后再次读取，确认牌局再继续。',
     }), [run])
 
   const hero = table?.seats.find(seat => seat.isHero)

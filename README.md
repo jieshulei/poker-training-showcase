@@ -8,9 +8,9 @@
 
 ## 试玩入口
 
-在线直接打开与本机版相同的 beta.19 React 牌桌。网页会自动初始化原牌局引擎，无需登录、手动下载或安装。可以自选合法加注金额，打到结算后点头像亮牌、打开复盘或继续下一手。在线牌局运行在当前网页，刷新会重新开桌。
+在线直接打开与本机版共用组件和样式的 beta.19 牌桌，无需登录、手动下载或安装。试玩使用一手由原引擎生成的固定牌例。你可以弃牌、跟注或按预设尺度加注，打完后点头像逐座亮牌、进入复盘，也可以重打这手。
 
-桌面把价格、操作与行动线集中在右侧。手机优先展示座序、筹码、底池和操作，详情按需展开。本机启动支持 SQLite 存档续练。 [离线单手演示](https://github.com/jieshulei/poker-training-showcase/releases/download/v0.2.0-beta.19/poker-training-demo.html)
+桌面把价格、操作与行动线集中在右侧。手机优先展示座序、筹码、底池和操作，详情按需展开。本机启动支持自定义注额、完整训练和 SQLite 续练。 [离线单手演示](https://github.com/jieshulei/poker-training-showcase/releases/download/v0.2.0-beta.19/poker-training-demo.html)
 
 ## 两处实现
 
@@ -38,12 +38,12 @@ npm --workspace frontend run test -- --run
 
 ## 构建在线入口
 
-先完成本机运行小节中的 Python 环境和项目依赖安装，再在仓库根目录运行。
+先创建本机运行小节中的 Python 环境，再在仓库根目录运行。
 
 ```powershell
 npm ci
-& .\.venv\Scripts\python.exe scripts/prepare-browser.py .browser-vendor
-& .\.venv\Scripts\python.exe scripts/build-browser.py --vendor .browser-vendor
+& .\.venv\Scripts\python.exe -m pip install -c backend/requirements.lock.txt -e "./backend[test]"
+& .\.venv\Scripts\python.exe scripts/build-trial.py
 ```
 
-构建产物在 `frontend/dist-browser/`。GitHub Pages 从 `main` 分支的 `docs/` 发布该产物。浏览器通过 Web Worker 调用原牌局服务，运行资源随站点提供。 [浏览器入口源码](frontend/src/browser/)
+脚本从原牌局 API 录制试玩分支。构建产物在 `frontend/dist-trial/`，GitHub Pages 从 `main` 分支的 `docs/` 发布该产物。完整浏览器运行的构建脚本也随源码提供。 [完整浏览器构建](scripts/build-browser.py)

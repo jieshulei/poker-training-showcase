@@ -2,6 +2,7 @@
 node_modules/
 frontend/dist/
 frontend/dist-browser/
+frontend/dist-trial/
 .browser-vendor/
 local-data/
 __pycache__/

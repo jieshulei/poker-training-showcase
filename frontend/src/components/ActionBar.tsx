@@ -15,7 +15,7 @@ const PRESETS = [
 
 export function ActionBar({ actions, disabled, onAction, pot = 0, streetPutIn = 0, hero, heroCards, playersToAct,
   priceSource, behindPositions, opening, preflop, currentPrice, priceCallers, onMark, marked,
-  suspended = false, onOpenRecall }: {
+  suspended = false, onOpenRecall, fixedRaise = false }: {
   actions: LegalAction[]
   disabled: boolean
   onAction: (type: ActionKind, amount?: number) => void
@@ -34,6 +34,7 @@ export function ActionBar({ actions, disabled, onAction, pot = 0, streetPutIn = 
   marked?: boolean
   suspended?: boolean
   onOpenRecall?: () => void
+  fixedRaise?: boolean
 }) {
   const [raise, setRaise] = useState('')
   const [badInput, setBadInput] = useState(false)
@@ -43,13 +44,14 @@ export function ActionBar({ actions, disabled, onAction, pot = 0, streetPutIn = 
   const deckRef = useRef<HTMLElement>(null)
   const toggleRef = useRef<HTMLButtonElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const submitRef = useRef<HTMLButtonElement>(null)
 
   const find = (type: ActionKind) => actions.find(action => action.type === type)
   const basic = (['fold', 'check', 'call'] as ActionKind[]).map(find).filter(Boolean) as LegalAction[]
   const raiseAction = find('raise')
   const opensBetting = raiseAction?.opens_betting ?? false
   const sizingVerb = opensBetting ? '下注' : '加注'
-  const targetLabel = opensBetting ? '下注额' : '加注至'
+  const targetLabel = fixedRaise ? '单手试玩固定加注' : opensBetting ? '下注额' : '加注至'
   const callAction = find('call')
   const min = raiseAction?.min ?? 0
   const max = raiseAction?.max ?? Infinity
@@ -113,8 +115,11 @@ export function ActionBar({ actions, disabled, onAction, pot = 0, streetPutIn = 
     if (!sheet || suspended) return
     if (window.innerWidth >= 900) deckRef.current?.scrollIntoView?.({ block: 'nearest' })
     if (!window.matchMedia?.(TOUCH_OR_NARROW_QUERY).matches) {
-      inputRef.current?.focus({ preventScroll: true })
-      inputRef.current?.select()
+      if (fixedRaise) submitRef.current?.focus({ preventScroll: true })
+      else {
+        inputRef.current?.focus({ preventScroll: true })
+        inputRef.current?.select()
+      }
     }
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -123,7 +128,7 @@ export function ActionBar({ actions, disabled, onAction, pot = 0, streetPutIn = 
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [sheet, suspended])
+  }, [sheet, suspended, fixedRaise])
 
   useLayoutEffect(() => {
     if (details && !suspended && window.matchMedia?.('(max-width: 899px)').matches) {
@@ -285,10 +290,11 @@ export function ActionBar({ actions, disabled, onAction, pot = 0, streetPutIn = 
               <div className="raise__top">
                 <span className="raise__caption">
                   {targetLabel}
-                  <small>{chip(min)} – {chip(max)}</small>
+                  <small>{fixedRaise ? chip(min) : `${chip(min)} – ${chip(max)}`}</small>
                 </span>
-                <span id="raise-range" className="sr-only">合法{sizingVerb}范围 {chip(min)} 至 {chip(max)}，金额为本街累计总额。</span>
-                <div className="stepper">
+                {!fixedRaise && <>
+                  <span id="raise-range" className="sr-only">合法{sizingVerb}范围 {chip(min)} 至 {chip(max)}，金额为本街累计总额。</span>
+                  <div className="stepper">
                   <button type="button" aria-label="减少 0.5 bb" disabled={disabled} onClick={() => nudge(-0.5)}>−</button>
                   <input
                     ref={inputRef}
@@ -312,12 +318,13 @@ export function ActionBar({ actions, disabled, onAction, pot = 0, streetPutIn = 
                   />
                   <button type="button" aria-label="增加 0.5 bb" disabled={disabled} onClick={() => nudge(0.5)}>+</button>
                   <span className="stepper__unit">bb</span>
-                </div>
+                  </div>
+                </>}
 
-                {presets.length > 0 && <div className="presets" aria-label={`${sizingVerb}尺度预设`}>
+                {!fixedRaise && presets.length > 0 && <div className="presets" aria-label={`${sizingVerb}尺度预设`}>
                   {presets.map(presetButton)}
                 </div>}
-                {extraPresets.length > 0 && <details className="raise__pot-sizes">
+                {!fixedRaise && extraPresets.length > 0 && <details className="raise__pot-sizes">
                   <summary>按底池比例选额</summary>
                   <div className="presets" aria-label="底池比例预设">{extraPresets.map(presetButton)}</div>
                 </details>}
@@ -331,7 +338,7 @@ export function ActionBar({ actions, disabled, onAction, pot = 0, streetPutIn = 
                     disabled={disabled}>回看已记决定</button>}
                 </div>
 
-                <p className="raise__hint">预设只填金额<span className="raise__keys"> · A 选择全下 · Esc 收起</span></p>
+                {!fixedRaise && <p className="raise__hint">预设只填金额<span className="raise__keys"> · A 选择全下 · Esc 收起</span></p>}
                 {raiseAction.all_in && raiseAction.max != null && (
                   <button type="button" className="btn btn--allin" title="选择全下（A）" disabled={disabled}
                     aria-pressed={Boolean(isShove)} onClick={() => choose(max)}>选全下 {chip(max)}</button>
@@ -339,6 +346,7 @@ export function ActionBar({ actions, disabled, onAction, pot = 0, streetPutIn = 
                 <button
                   type="button"
                   className="btn btn--primary raise__submit"
+                  ref={submitRef}
                   disabled={disabled || !validRaise}
                   onClick={() => onAction('raise', amount)}
                 >

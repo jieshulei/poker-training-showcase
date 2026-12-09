@@ -4,7 +4,7 @@ import { chip, handNumber, seatIsWinner, splitSeatName } from '../format'
 
 import { PlayingCard } from './PlayingCard'
 
-export function Settlement({ result, seats = [], refunds = [], heroFolded, handId, busted, onNext, onWatchFold, pending, blocked = false, review }: {
+export function Settlement({ result, seats = [], refunds = [], heroFolded, handId, busted, onNext, onWatchFold, pending, blocked = false, review, nextText }: {
   seats?: Seat[]
   result: HandResult
   refunds?: BetRefund[]
@@ -16,6 +16,7 @@ export function Settlement({ result, seats = [], refunds = [], heroFolded, handI
   pending: boolean
   blocked?: boolean
   review?: ReactNode
+  nextText?: string
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [reviewOpen, setReviewOpen] = useState(false)
@@ -64,7 +65,7 @@ export function Settlement({ result, seats = [], refunds = [], heroFolded, handI
             复盘这手
           </button>}
           <button type="button" className="btn btn--primary" onClick={onNext} disabled={pending || blocked}>
-            {pending ? '处理中…' : busted ? '补码并开始' : '下一手'}
+            {pending ? '处理中…' : nextText ?? (busted ? '补码并开始' : '下一手')}
           </button>
         </div>
       </div>
