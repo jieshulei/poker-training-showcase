@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './api'
-import { browserPlay } from './browser/transport'
-import { trialPlay } from './trial/transport'
 import type { ActionKind, StudyUpdate, TableStyle, TableView, TrainingSettings } from './types'
 import { PACE_STORAGE_KEY, startPlayback, type ActionPace, type TablePlayback } from './tablePlayback'
 import { actionCue, playbackCue, snapshotCue, type TableCue } from './tableCues'
@@ -42,9 +40,9 @@ function canAnimate() {
  * snapshot stays on screen, every control is locked, and only a fresh GET can
  * clear the uncertainty.
  */
-export function useTable(playSound: (cue?: TableCue) => void, preview?: TableView, engineReady = true) {
-  const [table, setTable] = useState<TableView | null>(preview ?? null)
-  const [loading, setLoading] = useState(!preview)
+export function useTable(playSound: (cue?: TableCue) => void) {
+  const [table, setTable] = useState<TableView | null>(null)
+  const [loading, setLoading] = useState(true)
   const [offline, setOffline] = useState<string | null>(null)
   const [pending, setPending] = useState<PendingKind | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -105,21 +103,18 @@ export function useTable(playSound: (cue?: TableCue) => void, preview?: TableVie
   }, [playSound, playback, skipPlayback])
 
   const load = useCallback(async () => {
-    if (!engineReady) return
-    if (!preview) setLoading(true)
+    setLoading(true)
     setOffline(null)
     try {
       const snapshot = await api.table()
       confirmed.current = snapshot
       setTable(snapshot)
     } catch {
-      if (preview) setTable(null)
-      setOffline(trialPlay ? '刷新本页后可重开这手牌。'
-        : browserPlay ? '检查网络后，可重新读取这桌牌。' : '无法连接本地训练桌。请确认后端服务已启动，然后重试。')
+      setOffline('无法连接本地训练桌。请确认后端服务已启动，然后重试。')
     } finally {
       setLoading(false)
     }
-  }, [engineReady, preview])
+  }, [])
 
   useEffect(() => { void load() }, [load])
 
@@ -128,7 +123,7 @@ export function useTable(playSound: (cue?: TableCue) => void, preview?: TableVie
     operation: () => Promise<TableView>,
     failure: Notice,
   ) => {
-    if (!engineReady || !confirmed.current || inFlight.current || playing.current || (unconfirmed.current && kind !== 'refresh')) return false
+    if (inFlight.current || playing.current || (unconfirmed.current && kind !== 'refresh')) return false
     inFlight.current = true
     setPending(kind)
     try {
@@ -139,7 +134,7 @@ export function useTable(playSound: (cue?: TableCue) => void, preview?: TableVie
         && snapshot.seats.some(seat => seat.isHero && seat.isFolded)
       const replayPace = folded && actionPace === 'fast' ? 'standard' : actionPace
       const timeline = kind === 'action' && canAnimate() ? startPlayback(previous, snapshot, replayPace) : null
-      const sequence = folded || trialPlay ? null : timeline
+      const sequence = folded ? null : timeline
       if (kind === 'action') {
         setFoldReplay(folded ? timeline : null)
       } else if (kind === 'hand' || kind === 'rebuy' || kind === 'seats' || kind === 'refresh'
@@ -174,7 +169,7 @@ export function useTable(playSound: (cue?: TableCue) => void, preview?: TableVie
       inFlight.current = false
       setPending(null)
     }
-  }, [playSound, actionPace, engineReady])
+  }, [playSound, actionPace])
 
   const act = useCallback((type: ActionKind, amount?: number, viaCoach = false) =>
     run('action', () => viaCoach ? api.action(type, amount, true) : api.action(type, amount), {
@@ -247,13 +242,13 @@ export function useTable(playSound: (cue?: TableCue) => void, preview?: TableVie
   const refresh = useCallback(() =>
     run('refresh', () => api.table(), {
       title: '仍然无法读取牌桌',
-      message: trialPlay ? '刷新本页后可从同一手的翻牌前重新开始。' : '本地服务可能未运行或正在重启。修好后再次读取，确认牌局再继续。',
+      message: '本地服务可能未运行或正在重启。修好后再次读取，确认牌局再继续。',
     }), [run])
 
   const hero = table?.seats.find(seat => seat.isHero)
   const heroTurn = Boolean(table && !table.terminal && table.current_actor === table.hero_id)
   const busted = Boolean(table?.terminal && hero?.stack === 0)
-  const busy = !engineReady || (Boolean(preview) && !confirmed.current) || pending !== null || playback !== null
+  const busy = pending !== null || playback !== null
   const blocked = busy || notice !== null
 
   return {

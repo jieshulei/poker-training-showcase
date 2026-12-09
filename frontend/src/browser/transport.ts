@@ -1,3 +1,5 @@
+import { DEFAULT_STYLE } from '../components/TableStylePicker'
+
 export const browserPlay = import.meta.env.VITE_BROWSER_PLAY === '1'
 const loadTimeoutMs = 120_000
 
@@ -57,7 +59,7 @@ function createGameWorker() {
       pending.get(data.id)?.resolve(data)
     }
   })
-  worker.postMessage({ type: 'init' })
+  worker.postMessage({ type: 'init', style: DEFAULT_STYLE })
 
   function request(message: WorkerRequest, signal?: AbortSignal | null): Promise<Answer> {
     if (stopped) return Promise.reject(new Error('浏览器牌局引擎已停止。'))

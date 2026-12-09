@@ -5,6 +5,7 @@ import { BrowserStart } from './browser/BrowserStart'
 import { browserPlay } from './browser/transport'
 import './styles.css'
 import './notebook.css'
+import './table-appearance.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>{browserPlay ? <BrowserStart /> : <App />}</StrictMode>,

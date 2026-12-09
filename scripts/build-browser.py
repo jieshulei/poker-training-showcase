@@ -2,13 +2,12 @@
 from __future__ import annotations
 
 import argparse
-import asyncio
+import gzip
 import hashlib
 import json
 import os
 import shutil
 import subprocess
-import sys
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -16,8 +15,9 @@ ROOT = Path(__file__).resolve().parents[1]
 PYODIDE_VERSION = "0.29.3"
 PYODIDE_ROOTS = ("pydantic", "pydecimal", "sqlite3", "ssl")
 PYODIDE_ASSETS = (
-    "pyodide.js", "pyodide.js.map", "pyodide.asm.js", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json",
+    "pyodide.js", "pyodide.asm.js", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json",
 )
+COMPRESS_FOR_SITE = {"pyodide.asm.js", "pyodide.asm.wasm"}
 PURE_WHEELS = (
     "annotated_doc-0.0.5-py3-none-any.whl",
     "anyio-4.14.2-py3-none-any.whl",
@@ -26,24 +26,6 @@ PURE_WHEELS = (
     "pokerkit-0.7.4-py3-none-any.whl",
     "starlette-1.6.0-py3-none-any.whl",
 )
-
-
-def public_opening() -> str:
-    for name in ("POKER_SESSION_DB", "POKER_ISOLATED_SESSIONS", "POKER_DIST", "POKER_ENABLE_DOCS"):
-        os.environ.pop(name, None)
-    sys.path[:0] = [str(ROOT / "backend"), str(ROOT / "frontend" / "src" / "browser")]
-    from bridge import start_browser_game
-
-    table = json.loads(asyncio.run(start_browser_game()))
-    opponents = [seat for seat in table["seats"] if not seat["isHero"]]
-    if (
-        len(opponents) != 8 or any(seat.get("cards") for seat in opponents)
-        or table["terminal"] or table["awaiting_setup"] or table["current_actor"] != table["hero_id"]
-    ):
-        raise ValueError("The public opening must be a nine-seat, unrevealed Hero decision")
-    table.pop("table_revision", None)
-    table.pop("table_version", None)
-    return json.dumps(table, ensure_ascii=True, separators=(",", ":")).replace("<", "\\u003c")
 
 
 def pyodide_files(vendor: Path) -> list[Path]:
@@ -88,6 +70,16 @@ def pack_game(path: Path, vendor: Path) -> None:
                     game.writestr(member.filename, wheel.read(member))
 
 
+def describe(path: Path, *, mirror: bool) -> dict:
+    contents = path.read_bytes()
+    metadata = {"bytes": len(contents), "sha256": hashlib.sha256(contents).hexdigest(), "mirror": mirror}
+    if path.name in COMPRESS_FOR_SITE:
+        compressed = path.with_name(path.name + ".gz")
+        compressed.write_bytes(gzip.compress(contents, compresslevel=7, mtime=0))
+        metadata["compressed"] = compressed.name
+    return metadata
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--vendor", type=Path, required=True, help="Extracted Pyodide npm package and wheel files")
@@ -104,14 +96,23 @@ def main() -> None:
         raise FileNotFoundError("npm")
     subprocess.run(
         [npm, "--prefix", str(ROOT / "frontend"), "run", "build", "--", "--base", "./", "--outDir", str(output)],
-        check=True, env={**os.environ, "VITE_BROWSER_PLAY": "1", "POKER_BROWSER_OPENING": public_opening()},
+        check=True, env={**os.environ, "VITE_BROWSER_PLAY": "1"},
     )
     runtime = output / "runtime"
     (runtime / "pyodide").mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(ROOT / "frontend" / "src" / "browser" / "worker.js", runtime / "worker.js")
-    pack_game(runtime / "poker-python.zip", vendor)
+    archive = runtime / "poker-python.zip"
+    pack_game(archive, vendor)
+    manifest = {archive.name: describe(archive, mirror=False)}
     for source in files:
-        shutil.copyfile(source, runtime / "pyodide" / source.name)
+        target = runtime / "pyodide" / source.name
+        shutil.copyfile(source, target)
+        manifest[source.name] = describe(target, mirror=True)
+    bootstrap = {"pyodide": PYODIDE_VERSION, "packages": PYODIDE_ROOTS, "files": manifest}
+    worker = (ROOT / "frontend" / "src" / "browser" / "worker.js").read_text(encoding="utf-8")
+    (runtime / "worker.js").write_text(
+        "const distribution = " + json.dumps(bootstrap, separators=(",", ":")) + ";\n" + worker,
+        encoding="utf-8", newline="\n",
+    )
     for source in vendor.glob("*LICENSE*"):
         if source.is_file():
             shutil.copyfile(source, runtime / source.name)

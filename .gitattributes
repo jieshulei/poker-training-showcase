@@ -1,0 +1,2 @@
+# Preserve the checked website build and pinned runtime bytes.
+docs/beta20/** -text

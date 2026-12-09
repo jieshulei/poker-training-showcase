@@ -4,28 +4,28 @@ import { loadEnv } from 'vite'
 import release from '../backend/app/release.json' with { type: 'json' }
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, '.', ['VITE_', 'POKER_BROWSER_'])
-  const browser = env.VITE_BROWSER_PLAY === '1'
+  const env = loadEnv(mode, '.', 'VITE_')
   return {
     plugins: [react(), {
       name: 'poker-release-version',
       apply: 'build',
       transformIndexHtml(html) {
-        if (!browser) return html
-        const opening = env.POKER_BROWSER_OPENING
-        return html
-          .replace(/\r+\n/g, '\n')
-          .replace('牌桌手记 · 本地扑克训练桌', '牌桌手记 · 浏览器训练桌')
+        if (env.VITE_BROWSER_PLAY !== '1') return html
+        return html.replace('牌桌手记 · 本地扑克训练桌', '牌桌手记 · 浏览器训练桌')
           .replace('<div id="root"></div>', `<div id="root">
-    <main class="boot" aria-live="polite" aria-busy="true">
-      <div class="boot__card">
+    <main class="boot boot--setup" aria-busy="true">
+      <section class="boot__card setup-card">
         <span class="boot__pip" aria-hidden="true">♠</span>
-        <h1>正在铺开牌桌</h1>
-        <p>首次初始化，稍等即可。</p>
+        <h1>牌桌手记</h1>
+        <p>德州练习 · 默认九人混合桌</p>
+        <div class="setup-card__actions">
+          <button type="button" class="btn btn--primary" disabled>正在初始化牌桌…</button>
+        </div>
         <noscript>请开启 JavaScript 后重新打开。</noscript>
-      </div>
+      </section>
     </main>
-  </div>${opening ? `<script type="application/json" id="poker-opening">${opening}</script>` : ''}`)
+  </div>`)
+          .replace(/\r+\n/g, '\n')
       },
       generateBundle() {
         this.emitFile({ type: 'asset', fileName: 'release.json', source: JSON.stringify(release) + '\n' })

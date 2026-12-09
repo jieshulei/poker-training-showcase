@@ -77,23 +77,22 @@ async def _dispatch(request):
     return outcome
 
 
-async def start_browser_game():
-    initial = await _dispatch({
+async def start_browser_game(encoded):
+    readiness = await _dispatch({"method": "GET", "path": "/api/ready"})
+    if readiness["status"] != 200 or not json.loads(readiness["body"])["ready"]:
+        raise RuntimeError(f"Browser engine is not ready: {readiness['body']}")
+    opening = await _dispatch({"method": "GET", "path": "/api/table"})
+    if opening["status"] != 200:
+        raise RuntimeError(f"Could not read the initial training table: {opening['body']}")
+    table = json.loads(opening["body"])
+    started = await _dispatch({
         "method": "POST",
         "path": "/api/table/new",
-        "headers": [
-            ["content-type", "application/json"],
-            ["x-table-revision", main.current_revision()],
-        ],
-        "body": _json({
-            "player_count": 9,
-            "table_style": {"version": 1, "tightness": "balanced", "opening": "medium"},
-            "seed": 6,
-        }),
+        "headers": [["content-type", "application/json"], ["x-table-revision", table["table_revision"]]],
+        "body": _json({"player_count": table["player_count"], "table_style": json.loads(encoded)["style"]}),
     })
-    if initial["status"] != 200:
-        raise RuntimeError(f"Could not start training table: {initial['body']}")
-    return initial["body"]
+    if started["status"] != 200:
+        raise RuntimeError(f"Could not start training table: {started['body']}")
 
 
 async def browser_request(encoded):

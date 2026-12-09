@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import type { ActionPace } from '../tablePlayback'
 import type { TableStyle, TableView, TrainingSettings } from '../types'
 import { chip } from '../format'
+import { TABLE_APPEARANCES, type TableAppearance } from '../tableAppearance'
 import { DEFAULT_STYLE, styleName, stylePreview, TableStylePicker } from './TableStylePicker'
 
-export function SettingsSheet({ open, table, busy, unconfirmed, onClose, onSettings, onSeats, onStyle, onReset, onRebuy, actionPace, sound }: {
+export function SettingsSheet({ open, table, busy, unconfirmed, onClose, onSettings, onSeats, onStyle, onReset, onRebuy, actionPace, sound, appearance }: {
   open: boolean
   table: TableView
   busy: boolean
@@ -17,6 +18,7 @@ export function SettingsSheet({ open, table, busy, unconfirmed, onClose, onSetti
   onRebuy: () => void
   actionPace?: { value: ActionPace; onChange: (value: ActionPace) => void }
   sound?: { enabled: boolean; onChange: (enabled: boolean) => void }
+  appearance?: { value: TableAppearance; onChange: (value: TableAppearance) => void }
 }) {
   const current = table.player_count ?? table.seats.length
   const [selected, setSelected] = useState(current)
@@ -79,6 +81,19 @@ export function SettingsSheet({ open, table, busy, unconfirmed, onClose, onSetti
         </header>
 
         <div className="sheet__body">
+          {appearance && <fieldset className="sheet__section table-appearance">
+            <legend>牌桌外观</legend>
+            <div className="table-appearance__choices">
+              {TABLE_APPEARANCES.map(option => (
+                <label key={option.id} className="table-appearance__option">
+                  <input type="radio" name="table-appearance" value={option.id}
+                    checked={appearance.value === option.id} onChange={() => appearance.onChange(option.id)} />
+                  <span className="table-appearance__swatch" style={{ backgroundColor: option.color }} aria-hidden="true" />
+                  {option.label}
+                </label>
+              ))}
+            </div>
+          </fieldset>}
           <section className="sheet__section">
             <h3>桌风 · {styleName(table.table_style)}</h3>
             {changingStyle ? (
@@ -241,7 +256,7 @@ export function SettingsSheet({ open, table, busy, unconfirmed, onClose, onSetti
           </section>
 
           <p className="sheet__note">
-            音效和动作节奏由浏览器记住。{table.session_persistent
+            {appearance ? '外观、音效和动作节奏由浏览器记住。' : '音效和动作节奏由浏览器记住。'}{table.session_persistent
               ? '牌桌设置会和训练进度一同保存。'
               : '牌桌设置在本地服务重启后恢复默认。'}教学与复盘采用范围模型估计。
           </p>

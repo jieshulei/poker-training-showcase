@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import release from '../../backend/app/release.json'
-import { browserPlay } from './browser/transport'
-import { trialPlay } from './trial/transport'
-import type { TableView } from './types'
 import { useTable } from './useTable'
 import { useTableSound } from './useTableSound'
+import { loadTableAppearance, saveTableAppearance, type TableAppearance } from './tableAppearance'
 import { playbackView } from './tablePlayback'
 import { resolveTeachingAction } from './teachingAction'
 import { chip, facingWager, splitSeatName } from './format'
@@ -40,13 +38,11 @@ function getHandLogLayout() {
   return expandedHandLog.matches ? 'expanded' : 'collapsed'
 }
 
-export default function App({ preview, engineReady = true }: {
-  preview?: TableView
-  engineReady?: boolean
-} = {}) {
+export default function App() {
   const sound = useTableSound()
-  const tableState = useTable(sound.play, preview, engineReady)
+  const tableState = useTable(sound.play)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [appearance, setAppearance] = useState(loadTableAppearance)
   const [entered, setEntered] = useState(false)
   const [choosingStyle, setChoosingStyle] = useState(false)
   const [style, setStyle] = useState(DEFAULT_STYLE)
@@ -63,6 +59,13 @@ export default function App({ preview, engineReady = true }: {
   const hasSavedTable = table?.awaiting_setup === false && table.session_persistent === true
   const showingSetup = !entered && Boolean(table?.awaiting_setup || hasSavedTable)
   const displayedHand = useRef<string>(undefined)
+  useLayoutEffect(() => {
+    document.documentElement.dataset.tableAppearance = appearance
+  }, [appearance])
+  function changeAppearance(value: TableAppearance) {
+    setAppearance(value)
+    saveTableAppearance(value)
+  }
   useLayoutEffect(() => {
     if (showingSetup || !handId) return
     const previous = displayedHand.current
@@ -87,7 +90,7 @@ export default function App({ preview, engineReady = true }: {
         <div className="boot__card">
           <span className="boot__pip" aria-hidden="true">♠</span>
           <h1>正在铺开牌桌</h1>
-          <p>{trialPlay || browserPlay ? '读取训练状态…' : '读取本地训练状态…'}</p>
+          <p>读取本地训练状态…</p>
         </div>
       </main>
     )
@@ -98,7 +101,7 @@ export default function App({ preview, engineReady = true }: {
       <main className="boot">
         <div className="boot__card">
           <span className="boot__pip" aria-hidden="true">♠</span>
-          <h1>{trialPlay || browserPlay ? '暂时读不到牌桌' : '连不上本地训练桌'}</h1>
+          <h1>连不上本地训练桌</h1>
           <p>{tableState.offline ?? '暂无牌局数据。'}</p>
           <button type="button" className="btn btn--primary" onClick={() => { void tableState.load() }}>重试连接</button>
         </div>
@@ -147,14 +150,13 @@ export default function App({ preview, engineReady = true }: {
   const frame = playback ? playbackView(playback, table) : null
   const visibleTable = frame?.table ?? table
   const handLog = <HandLog table={visibleTable} open={logOpen ?? (logLayout === 'expanded')} onOpenChange={setLogOpen} />
-  const teachingMode = !trialPlay && (table.settings?.teaching_mode ?? false)
-  const study = trialPlay ? undefined : table.study
+  const teachingMode = table.settings?.teaching_mode ?? false
   const advice = table.teaching_advice
   const noteSeat = table.seats.find(seat => seat.id === noting)
   const reviewFirst = table.terminal && table.review_cards_revealed === false
   const review = table.terminal && (table.review || reviewFirst || table.seats.some(seat => seat.cards?.length === 2)) && <>
     {table.review && <Review review={table.review} comparison={teachingMode && table.settings?.independent_practice === true}
-      onRecall={study?.decisions.length ? () => setRecallOpen(true) : undefined} />}
+      onRecall={table.study?.decisions.length ? () => setRecallOpen(true) : undefined} />}
     {reviewFirst && (
       <button type="button" className="btn review-reveal" disabled={blocked || settingsOpen}
         onClick={() => { void tableState.revealReview() }}>揭开对手底牌</button>
@@ -175,8 +177,7 @@ export default function App({ preview, engineReady = true }: {
       actions={table.legal_actions}
       disabled={blocked || settingsOpen || noting !== null}
       suspended={recallOpen}
-      onOpenRecall={study?.decisions.length ? () => setRecallOpen(true) : undefined}
-      fixedRaise={trialPlay}
+      onOpenRecall={table.study?.decisions.length ? () => setRecallOpen(true) : undefined}
       pot={table.pot}
       streetPutIn={hero?.bet ?? 0}
       hero={hero}
@@ -188,8 +189,8 @@ export default function App({ preview, engineReady = true }: {
       currentPrice={wager?.action.amount}
       priceSource={priceSource}
       priceCallers={table.current_price_callers}
-      onMark={study ? () => { void tableState.updateStudy({ operation: 'mark' }) } : undefined}
-      marked={study?.marked}
+      onMark={table.study ? () => { void tableState.updateStudy({ operation: 'mark' }) } : undefined}
+      marked={table.study?.marked}
       onAction={(type, amount) => { void tableState.act(type, amount) }}
     />
   ) : null
@@ -207,7 +208,6 @@ export default function App({ preview, engineReady = true }: {
       onWatchFold={tableState.watchFoldReplay}
       onNext={() => { void tableState.startHand() }}
       review={review || undefined}
-      nextText={trialPlay ? '重打本手' : undefined}
     />
   ) : null
 
@@ -218,7 +218,6 @@ export default function App({ preview, engineReady = true }: {
         pending={pending}
         unconfirmed={notice !== null}
         busy={busy}
-        singleHand={trialPlay}
         onToggleTeaching={enabled => tableState.updateSettings({ teaching_mode: enabled })}
         onNewHand={tableState.startHand}
         onOpenSettings={() => setSettingsOpen(true)}
@@ -238,7 +237,7 @@ export default function App({ preview, engineReady = true }: {
         <main className="main">
           <PokerTable
             table={visibleTable}
-            onNote={study && !blocked && !settingsOpen ? setNoting : undefined}
+            onNote={table.study && !blocked && !settingsOpen ? setNoting : undefined}
             onReveal={!frame && table.terminal ? tableState.revealReview : undefined}
             revealDisabled={blocked || settingsOpen || noting !== null || recallOpen}
             heroTurn={choosingAction}
@@ -262,6 +261,9 @@ export default function App({ preview, engineReady = true }: {
             {controls ?? settlement}
             {!frame && table.terminal && !table.result && review}
             {!frame && !table.terminal && !heroTurn && <WaitingStrip table={table} />}
+          </div>
+          <div className="decision__side">
+            {logLayout !== 'table' && handLog}
             {choosingAction && teachingMode && (advice || table.practice) && (
               <div className="learning-panel">
                 {table.practice && (
@@ -299,8 +301,7 @@ export default function App({ preview, engineReady = true }: {
           </div>
 
           <section className="rail" aria-label="训练记录">
-            {logLayout !== 'table' && handLog}
-            {study && <SavedDecisions entries={study.decisions} disabled={blocked || settingsOpen}
+            {table.study && <SavedDecisions entries={table.study.decisions} disabled={blocked || settingsOpen}
               open={recallOpen} onOpen={() => setRecallOpen(true)} onClose={() => setRecallOpen(false)}
               failed={notice !== null} saving={pending === 'study'}
               update={request => { void tableState.updateStudy(request) }} />}
@@ -310,12 +311,12 @@ export default function App({ preview, engineReady = true }: {
       </div>
 
       <footer className="foot">
-        <span>牌桌手记 · {trialPlay ? '单手试玩' : '本地训练工具'}{import.meta.env.PROD && <> · <span data-release-version>版本 {release.version}</span></>}</span>
+        <span>牌桌手记 · 本地训练工具{import.meta.env.PROD && <> · <span data-release-version>版本 {release.version}</span></>}</span>
         <span>无联网牌局、无真钱 · 教学与复盘为范围模型估计</span>
       </footer>
 
-      {noteSeat && study && <OpponentNoteDialog key={noteSeat.id} name={splitSeatName(noteSeat.name).short}
-        note={study.notes[noteSeat.id]} busy={busy}
+      {noteSeat && table.study && <OpponentNoteDialog key={noteSeat.id} name={splitSeatName(noteSeat.name).short}
+        note={table.study.notes[noteSeat.id]} busy={busy}
         onClose={() => setNoting(null)}
         onSave={async text => {
           await tableState.updateStudy({ operation: 'note', seat: noteSeat.id, text })
@@ -334,6 +335,7 @@ export default function App({ preview, engineReady = true }: {
         onRebuy={tableState.rebuy}
         actionPace={{ value: tableState.actionPace, onChange: tableState.changeActionPace }}
         sound={{ enabled: sound.enabled, onChange: sound.changeSound }}
+        appearance={{ value: appearance, onChange: changeAppearance }}
       />
     </div>
   )

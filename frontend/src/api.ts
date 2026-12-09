@@ -2,7 +2,6 @@ import type { ActionKind, StudyUpdate, TableStyle, TableView, TrainingSettings }
 import type { ComparisonCase, ComparisonChoice, ComparisonResult, RiverCase, RiverChoice, RiverFacts, RiverFeedback } from './reviewComparison'
 import { currentTableRevision, rememberTableRevision } from './tableVersion'
 import { browserFetch, browserPlay } from './browser/transport'
-import { trialFetch, trialPlay } from './trial/transport'
 
 const base = import.meta.env.VITE_API_BASE_URL ?? ''
 export const DEFAULT_TIMEOUT_MS = 15_000
@@ -162,5 +161,4 @@ export function createApi(options: ApiOptions = {}) {
 }
 
 export type Api = ReturnType<typeof createApi>
-export const api: Api = createApi(trialPlay ? { baseUrl: '', fetchImpl: trialFetch }
-  : browserPlay ? { baseUrl: '', fetchImpl: browserFetch } : undefined)
+export const api: Api = createApi(browserPlay ? { baseUrl: '', fetchImpl: browserFetch } : undefined)
