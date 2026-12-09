@@ -2,9 +2,9 @@
 
 《牌桌手记》是一张模拟九人线下德州扑克现金局的虚拟筹码训练桌。当前版本为 **0.2.0-beta.20**，默认使用经典蓝外观。
 
-[打开完整训练桌](https://jieshulei.github.io/poker-training-showcase/) · [本机运行](#本机运行) · [牌局引擎](backend/app/engine.py) · [请求与状态同步](frontend/src/api.ts)
+[打开完整训练桌](https://graceful-gumdrop-3919c2.netlify.app/) · [本机运行](#本机运行) · [牌局引擎](backend/app/engine.py) · [请求与状态同步](frontend/src/api.ts)
 
-[![经典蓝训练桌，桌下操作区与右侧行动线](docs/assets/beta20-table-desktop.png)](https://jieshulei.github.io/poker-training-showcase/)
+[![经典蓝训练桌，桌下操作区与右侧行动线](docs/assets/beta20-table-desktop.png)](https://graceful-gumdrop-3919c2.netlify.app/)
 
 ## 在线训练
 
