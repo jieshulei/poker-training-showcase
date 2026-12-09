@@ -49,9 +49,10 @@ async function download(url, file, controller, wait = 0) {
 }
 
 function asset(name, file) {
-  if (!file.mirror) return download(new URL(name, base), file, new AbortController())
-  const local = new URL(hasGzip && file.compressed ? file.compressed : name, python)
-  const remote = new URL(name, mirror)
+  const isPyodideAsset = file.mirror === true
+  const local = new URL(hasGzip && file.compressed ? file.compressed : name, isPyodideAsset ? python : base)
+  const remote = isPyodideAsset ? new URL(name, mirror) : file.mirror ? new URL(file.mirror) : null
+  if (!remote) return download(local, file, new AbortController())
   const choices = useMirrorFirst ? [remote, local] : [local, remote]
   const sources = choices.map(() => new AbortController())
   // Each required file may use either source. Only a complete, verified file

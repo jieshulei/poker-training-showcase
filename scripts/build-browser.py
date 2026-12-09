@@ -4,11 +4,14 @@ from __future__ import annotations
 import argparse
 import gzip
 import hashlib
+from io import BytesIO
 import json
 import os
 import shutil
 import subprocess
 from pathlib import Path
+from urllib.parse import urlsplit
+from urllib.request import urlopen
 from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -70,7 +73,7 @@ def pack_game(path: Path, vendor: Path) -> None:
                     game.writestr(member.filename, wheel.read(member))
 
 
-def describe(path: Path, *, mirror: bool) -> dict:
+def describe(path: Path, *, mirror: bool | str) -> dict:
     contents = path.read_bytes()
     metadata = {"bytes": len(contents), "sha256": hashlib.sha256(contents).hexdigest(), "mirror": mirror}
     if path.name in COMPRESS_FOR_SITE:
@@ -80,10 +83,32 @@ def describe(path: Path, *, mirror: bool) -> dict:
     return metadata
 
 
+def reuse_mirrored_archive(archive: Path, mirror: str) -> None:
+    """Reuse the published bytes only when all packaged files are identical."""
+    limit = archive.stat().st_size + 64 * 1024
+    with urlopen(mirror, timeout=20) as response:
+        mirrored_bytes = response.read(limit + 1)
+    if len(mirrored_bytes) > limit:
+        raise ValueError("The mirrored engine archive is unexpectedly large")
+    with ZipFile(archive) as expected, ZipFile(BytesIO(mirrored_bytes)) as mirrored:
+        if expected.namelist() != mirrored.namelist() or any(
+            entry.file_size != mirrored.getinfo(entry.filename).file_size
+            or expected.read(entry) != mirrored.read(entry.filename)
+            for entry in expected.infolist()
+        ):
+            raise ValueError("The mirrored engine archive differs from the packaged source or dependencies")
+    archive.write_bytes(mirrored_bytes)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--vendor", type=Path, required=True, help="Extracted Pyodide npm package and wheel files")
+    parser.add_argument("--game-mirror", help="HTTPS URL for a byte-identical copy of poker-python.zip")
     args = parser.parse_args()
+    if args.game_mirror:
+        mirror = urlsplit(args.game_mirror)
+        if mirror.scheme != "https" or not mirror.hostname or mirror.username or mirror.password or mirror.fragment:
+            parser.error("--game-mirror must be an HTTPS asset URL without credentials or a fragment")
     vendor = args.vendor.resolve()
     output = ROOT / "frontend" / "dist-browser"
 
@@ -102,7 +127,9 @@ def main() -> None:
     (runtime / "pyodide").mkdir(parents=True, exist_ok=True)
     archive = runtime / "poker-python.zip"
     pack_game(archive, vendor)
-    manifest = {archive.name: describe(archive, mirror=False)}
+    if args.game_mirror:
+        reuse_mirrored_archive(archive, args.game_mirror)
+    manifest = {archive.name: describe(archive, mirror=args.game_mirror or False)}
     for source in files:
         target = runtime / "pyodide" / source.name
         shutil.copyfile(source, target)
