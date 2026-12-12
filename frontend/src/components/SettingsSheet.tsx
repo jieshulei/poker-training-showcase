@@ -1,8 +1,9 @@
+import { TablePicker } from './TablePicker'
 import { useEffect, useRef, useState } from 'react'
 import type { ActionPace } from '../tablePlayback'
 import type { TableStyle, TableView, TrainingSettings } from '../types'
 import { chip } from '../format'
-import { TABLE_APPEARANCES, type TableAppearance } from '../tableAppearance'
+import type { TableSkin, TableAppearance } from '../tableAppearance'
 import { DEFAULT_STYLE, styleName, stylePreview, TableStylePicker } from './TableStylePicker'
 
 export function SettingsSheet({ open, table, busy, unconfirmed, onClose, onSettings, onSeats, onStyle, onReset, onRebuy, actionPace, sound, appearance }: {
@@ -18,7 +19,7 @@ export function SettingsSheet({ open, table, busy, unconfirmed, onClose, onSetti
   onRebuy: () => void
   actionPace?: { value: ActionPace; onChange: (value: ActionPace) => void }
   sound?: { enabled: boolean; onChange: (enabled: boolean) => void }
-  appearance?: { value: TableAppearance; onChange: (value: TableAppearance) => void }
+  appearance?: { value: TableAppearance; skin:TableSkin; onChange: (value: TableAppearance) => void }
 }) {
   const current = table.player_count ?? table.seats.length
   const [selected, setSelected] = useState(current)
@@ -73,81 +74,47 @@ export function SettingsSheet({ open, table, busy, unconfirmed, onClose, onSetti
       <div className="sheet-scrim" onClick={onClose} aria-hidden="true" />
       <section className="sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title" ref={sheetRef}>
         <header className="sheet__head">
-          <div>
-            <span className="eyebrow">SETTINGS</span>
-            <h2 id="settings-title">训练设置</h2>
-          </div>
+          <h2 id="settings-title">训练设置</h2>
           <button ref={closeRef} type="button" className="icon-btn" aria-label="关闭设置" onClick={onClose}>×</button>
         </header>
 
         <div className="sheet__body">
-          {appearance && <fieldset className="sheet__section table-appearance">
-            <legend>牌桌外观</legend>
-            <div className="table-appearance__choices">
-              {TABLE_APPEARANCES.map(option => (
-                <label key={option.id} className="table-appearance__option">
-                  <input type="radio" name="table-appearance" value={option.id}
-                    checked={appearance.value === option.id} onChange={() => appearance.onChange(option.id)} />
-                  <span className="table-appearance__swatch" style={{ backgroundColor: option.color }} aria-hidden="true" />
-                  {option.label}
-                </label>
-              ))}
-            </div>
-          </fieldset>}
-          <section className="sheet__section">
-            <h3>桌风 · {styleName(table.table_style)}</h3>
-            {changingStyle ? (
-              <>
-                <TableStylePicker value={style} disabled={blocked} onChange={setStyle} />
-                <div className="confirm">
-                  <p>开新桌会清空当前手牌、本次训练统计和筹码。</p>
-                  <div className="confirm__actions">
-                    <button type="button" className="btn btn--danger" disabled={blocked}
-                      onClick={() => { onStyle(current, style); onClose() }}>确认换桌</button>
-                    <button type="button" className="btn"
-                      onClick={() => { setStyle(table.table_style ?? DEFAULT_STYLE); setChangingStyle(false) }}>取消换桌</button>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <>
-                {table.table_style && <p className="sheet__hint">{stylePreview(table.table_style)}</p>}
-                <button type="button" className="btn btn--block" disabled={blocked}
-                  onClick={() => setChangingStyle(true)}>更换桌风</button>
-              </>
+          {appearance && <TablePicker {...appearance} />}
+          {(actionPace || sound) && <section className="sheet__section">
+            <h3>节奏与音效</h3>
+            {actionPace && (
+              <label className="switch-row">
+                <span className="switch-row__text">
+                  <strong>动作节奏</strong>
+                  <small>{actionPace.value === 'fast' ? '只播放关键动作，尽快轮到你。' : actionPace.value === 'thinking' ? '对手出手前会停顿片刻。' : '按座次依次播放对手动作。'}</small>
+                </span>
+                <select className="coach-mode" aria-label="动作节奏" value={actionPace.value} disabled={blocked}
+                  onChange={event => actionPace.onChange(event.target.value as ActionPace)}>
+                  <option value="fast">快速</option>
+                  <option value="standard">标准</option>
+                  <option value="thinking">模拟思考</option>
+                </select>
+              </label>
             )}
-          </section>
-
-          <section className="sheet__section">
-            <h3>牌桌人数</h3>
-            <div className="seat-picker" role="group" aria-label="牌桌人数">
-              {[6, 7, 8, 9].map(count => (
-                <button
-                  key={count}
-                  type="button"
-                  aria-label={`${count} 人`}
-                  aria-pressed={selected === count}
-                  disabled={blocked}
-                  onClick={() => setSelected(count)}
-                >
-                  {count}<small>人</small>
-                </button>
-              ))}
-            </div>
-            <p className="sheet__hint">
-              含你在内共 6–9 人。换人数会重开牌桌，清空当前手牌、本次统计和筹码。
-            </p>
-            <button type="button" className="btn btn--block" disabled={blocked || selected === current} onClick={submitSeats}>
-              {selected === current ? `当前已是 ${selected} 人桌` : `按 ${selected} 人重开牌桌`}
-            </button>
-          </section>
-
+            {sound && (
+              <label className="switch-row">
+                <span className="switch-row__text">
+                  <strong>牌桌音效</strong>
+                  <small>发牌、出手和派彩时播放。</small>
+                </span>
+                <span className="switch">
+                  <input type="checkbox" checked={sound.enabled} onChange={event => sound.onChange(event.target.checked)} />
+                  <span className="switch__track" aria-hidden="true"><span className="switch__thumb" /></span>
+                </span>
+              </label>
+            )}
+          </section>}
           <section className="sheet__section">
             <h3>训练方式</h3>
             <label className="switch-row">
               <span className="switch-row__text">
                 <strong>自动补码</strong>
-                <small>归零后参考桌上有效筹码补码；当前建议 {chip(table.recommended_buyin ?? 40000)}</small>
+                <small>筹码归零后自动补码，当前建议 {chip(table.recommended_buyin ?? 40000)}</small>
               </span>
               <span className="switch">
                 <input type="checkbox" checked={settings.auto_rebuy} disabled={blocked} onChange={event => onSettings({ auto_rebuy: event.target.checked })} />
@@ -207,32 +174,53 @@ export function SettingsSheet({ open, table, busy, unconfirmed, onClose, onSetti
                 </span>
               </label>
             )}
-            {actionPace && (
-              <label className="switch-row">
-                <span className="switch-row__text">
-                  <strong>动作节奏</strong>
-                  <small>快速仅展示关键动作，标准依次展示，模拟思考增加停顿。</small>
-                </span>
-                <select className="coach-mode" aria-label="动作节奏" value={actionPace.value} disabled={blocked}
-                  onChange={event => actionPace.onChange(event.target.value as ActionPace)}>
-                  <option value="fast">快速</option>
-                  <option value="standard">标准</option>
-                  <option value="thinking">模拟思考</option>
-                </select>
-              </label>
+          </section>
+          <section className="sheet__section">
+            <h3>桌风 · {styleName(table.table_style)}</h3>
+            {changingStyle ? (
+              <>
+                <TableStylePicker value={style} disabled={blocked} onChange={setStyle} />
+                <div className="confirm">
+                  <p>开新桌会清空当前手牌、本次训练统计和筹码。</p>
+                  <div className="confirm__actions">
+                    <button type="button" className="btn btn--danger" disabled={blocked}
+                      onClick={() => { onStyle(current, style); onClose() }}>确认换桌</button>
+                    <button type="button" className="btn"
+                      onClick={() => { setStyle(table.table_style ?? DEFAULT_STYLE); setChangingStyle(false) }}>取消换桌</button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                {table.table_style && <p className="sheet__hint">{stylePreview(table.table_style)}</p>}
+                <button type="button" className="btn btn--block" disabled={blocked}
+                  onClick={() => setChangingStyle(true)}>更换桌风</button>
+              </>
             )}
-            {sound && (
-              <label className="switch-row">
-                <span className="switch-row__text">
-                  <strong>牌桌音效</strong>
-                  <small>发牌、出手和派彩时播放。</small>
-                </span>
-                <span className="switch">
-                  <input type="checkbox" checked={sound.enabled} onChange={event => sound.onChange(event.target.checked)} />
-                  <span className="switch__track" aria-hidden="true"><span className="switch__thumb" /></span>
-                </span>
-              </label>
-            )}
+          </section>
+
+          <section className="sheet__section">
+            <h3>牌桌人数</h3>
+            <div className="seat-picker" role="group" aria-label="牌桌人数">
+              {[6, 7, 8, 9].map(count => (
+                <button
+                  key={count}
+                  type="button"
+                  aria-label={`${count} 人`}
+                  aria-pressed={selected === count}
+                  disabled={blocked}
+                  onClick={() => setSelected(count)}
+                >
+                  {count}<small>人</small>
+                </button>
+              ))}
+            </div>
+            <p className="sheet__hint">
+              含你在内共 6–9 人。换人数会重开牌桌，清空当前手牌、本次统计和筹码。
+            </p>
+            <button type="button" className="btn btn--block" disabled={blocked || selected === current} onClick={submitSeats}>
+              {selected === current ? `当前已是 ${selected} 人桌` : `按 ${selected} 人重开牌桌`}
+            </button>
           </section>
 
           <section className="sheet__section">
@@ -258,7 +246,7 @@ export function SettingsSheet({ open, table, busy, unconfirmed, onClose, onSetti
           <p className="sheet__note">
             {appearance ? '外观、音效和动作节奏由浏览器记住。' : '音效和动作节奏由浏览器记住。'}{table.session_persistent
               ? '牌桌设置会和训练进度一同保存。'
-              : '牌桌设置在本地服务重启后恢复默认。'}教学与复盘采用范围模型估计。
+              : '刷新后会开始新牌局。'}教学与复盘采用范围模型估计。
           </p>
         </div>
       </section>

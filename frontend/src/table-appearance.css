@@ -216,27 +216,6 @@ body { background: var(--paper); }
   border-color: var(--rule);
 }
 
-.table-appearance { min-inline-size: 0; margin: 0; border: 0; }
-.table-appearance legend { padding: 0; color: var(--ink); font-size: 14px; font-weight: 650; }
-.table-appearance__choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-.table-appearance__option {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 44px;
-  padding: 6px 8px;
-  border: 1px solid var(--rule);
-  border-radius: 8px;
-  color: var(--ink-soft);
-  background: var(--paper-raised);
-  font-size: 12px;
-  cursor: pointer;
-}
-.table-appearance__option:has(:checked) { border-color: var(--accent); background: var(--accent-soft); }
-.table-appearance__option:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-.table-appearance__option input { flex: 0 0 auto; margin: 0; accent-color: var(--accent-deep); }
-.table-appearance__swatch { width: 13px; height: 13px; border-radius: 50%; box-shadow: inset 0 0 0 1px #15223833; }
-
 @media (min-width: 900px) {
   .app { padding: 12px clamp(20px, 2.35vw, 34px) 18px; }
   .topbar { min-height: 72px; margin-bottom: 18px; }

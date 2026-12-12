@@ -1,3 +1,4 @@
+import { actionLabel, positionLabel } from '../turnRead'
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import type { Action, HandResult, TableView } from '../types'
 import { actionText, chip, facingWager, seatIsWinner, splitSeatName } from '../format'
@@ -43,8 +44,10 @@ function seatPosition(index: number, count: number) {
   }
 }
 
-export function PokerTable({ table, heroTurn, presentation, actionLine, onNote, onReveal, revealDisabled }: {
+export function PokerTable({ table, status: pendingStatus, heroTurn, presentation, actionLine, onNote, onReveal, revealDisabled }: {
   table: TableView
+  status?: string
+  immersive?: boolean
   onNote?: (seat: string) => void
   onReveal?: (seat: string) => void
   revealDisabled?: boolean
@@ -147,13 +150,15 @@ export function PokerTable({ table, heroTurn, presentation, actionLine, onNote, 
             <li key={street} aria-current={currentStreet === index ? 'step' : undefined}>{street}</li>
           ))}
         </ol>
+        <span className="classic-seat">你 · {positionLabel(table.seats.find(s=>s.isHero)?.position)}</span>
         {presentation
           ? <div className={presentation.folded ? 'fold-watch' : undefined}>
+              <span className="classic-actor">{focus ? actionLabel(table, focus) : status}</span>
               <button className="table-skip" type="button" onClick={presentation.onSkip}>{presentation.folded ? '返回结算' : '跳过动画'}</button>
             </div>
           : (
             <span className={`turn-flag ${heroTurn ? 'turn-flag--you' : ''}`}>
-              {table.terminal ? '本手结束' : heroTurn ? '轮到你' : '等待中'}
+              {pendingStatus ?? (table.terminal ? '本手结束' : heroTurn ? '轮到你' : '等待中')}
               {canRevealMore && <span className="table-reveal-tip">点头像看底牌</span>}
             </span>
           )}

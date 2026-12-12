@@ -2,11 +2,13 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExter
 import release from '../../backend/app/release.json'
 import { useTable } from './useTable'
 import { useTableSound } from './useTableSound'
-import { loadTableAppearance, saveTableAppearance, type TableAppearance } from './tableAppearance'
+import { isSkin, loadTableSkin, loadTableAppearance, saveTableAppearance, type TableAppearance } from './tableAppearance'
 import { playbackView } from './tablePlayback'
 import { resolveTeachingAction } from './teachingAction'
 import { chip, facingWager, splitSeatName } from './format'
 import { Header } from './components/Header'
+import { actionLabel, positionLabel } from './turnRead'
+import { PlayerView } from './components/PlayerView'
 import { PokerTable } from './components/PokerTable'
 import { ActionBar } from './components/ActionBar'
 import { Coach } from './components/Coach'
@@ -40,9 +42,13 @@ function getHandLogLayout() {
 
 export default function App() {
   const sound = useTableSound()
-  const tableState = useTable(sound.play)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [appearance, setAppearance] = useState(loadTableAppearance)
+  const [skin, setSkin] = useState(loadTableSkin)
+  const immersive = appearance === 'lounge'
+  const playerView = immersive || appearance === 'focus'
+  const tableState = useTable(sound.play, playerView)
+  const Board = playerView ? PlayerView : PokerTable
   const [entered, setEntered] = useState(false)
   const [choosingStyle, setChoosingStyle] = useState(false)
   const [style, setStyle] = useState(DEFAULT_STYLE)
@@ -64,14 +70,16 @@ export default function App() {
   }, [appearance])
   function changeAppearance(value: TableAppearance) {
     setAppearance(value)
-    saveTableAppearance(value)
+    const selectedSkin = isSkin(value) ? value : skin
+    setSkin(selectedSkin)
+    saveTableAppearance(value, selectedSkin)
   }
   useLayoutEffect(() => {
     if (showingSetup || !handId) return
     const previous = displayedHand.current
     displayedHand.current = handId
     if (previous && previous !== handId && !settled) {
-      document.querySelector('.table-topline')?.scrollIntoView?.({ block: 'nearest' })
+      document.querySelector('.topbar')?.scrollIntoView?.({ block: 'nearest' })
     }
   }, [showingSetup, handId, settled])
 
@@ -80,7 +88,7 @@ export default function App() {
     if (!isPlaying) {
       document.querySelector('.settlement')?.scrollIntoView?.({ block: 'nearest' })
     } else if (foldedResult) {
-      document.querySelector('.table-stage')?.scrollIntoView?.({ block: 'start' })
+      document.querySelector('.table-stage, .stage')?.scrollIntoView?.({ block: 'start' })
     }
   }, [showingSetup, settled, foldedResult, isPlaying, handId])
 
@@ -122,6 +130,7 @@ export default function App() {
           {choosingStyle && hasSavedTable && (
             <p className="setup-card__warning">开新桌会清空当前手牌、本次训练统计和筹码。继续上次牌局可保留进度。</p>
           )}
+          {!choosingStyle && <p className="entry-guide">遇到难题可开启教学，结算后可复盘。</p>}
           <div className="setup-card__actions">
             {hasSavedTable && !choosingStyle ? (
               <button className="btn btn--primary" type="button" disabled={blocked} onClick={() => setEntered(true)}>
@@ -149,8 +158,9 @@ export default function App() {
 
   const frame = playback ? playbackView(playback, table) : null
   const visibleTable = frame?.table ?? table
-  const handLog = <HandLog table={visibleTable} open={logOpen ?? (logLayout === 'expanded')} onOpenChange={setLogOpen} />
   const teachingMode = table.settings?.teaching_mode ?? false
+  const handLog = <HandLog table={visibleTable} open={logOpen ?? ((!playerView && logLayout === 'expanded') || (appearance === 'club' && logLayout !== 'table' && !teachingMode))} onOpenChange={setLogOpen} />
+
   const advice = table.teaching_advice
   const noteSeat = table.seats.find(seat => seat.id === noting)
   const reviewFirst = table.terminal && table.review_cards_revealed === false
@@ -182,6 +192,8 @@ export default function App() {
       streetPutIn={hero?.bet ?? 0}
       hero={hero}
       heroCards={table.hero_cards}
+      board={table.community_cards}
+      club={appearance === 'club'}
       playersToAct={table.players_to_act_after_hero}
       behindPositions={table.positions_to_act_after_hero}
       preflop={table.street === '翻牌前'}
@@ -211,9 +223,20 @@ export default function App() {
     />
   ) : null
 
+  const archives = (
+    <section className={playerView ? 'archives' : 'rail'} aria-label="训练记录">
+            {playerView && handLog}
+            {table.study && <SavedDecisions entries={table.study.decisions} disabled={blocked || settingsOpen}
+              open={recallOpen} onOpen={() => setRecallOpen(true)} onClose={() => setRecallOpen(false)}
+              failed={notice !== null} saving={pending === 'study'}
+              update={request => { void tableState.updateStudy(request) }} />}
+            <SessionPanel table={visibleTable} />
+          </section>
+  )
   return (
     <div className={`app${!frame && table.terminal ? ' app--settled' : ''}`}>
       <Header
+        appearance={appearance}
         table={table}
         pending={pending}
         unconfirmed={notice !== null}
@@ -233,9 +256,11 @@ export default function App() {
         />
       )}
 
-      <div className="shell">
-        <main className="main">
-          <PokerTable
+      <div className={playerView ? 'arena' : 'shell'}>
+        <main className={playerView ? 'match' : 'main'}>
+          <Board
+            immersive={immersive}
+            status={notice ? '操作待确认' : pending === 'action' ? '正在提交行动' : pending === 'hand' ? '正在发新牌' : undefined}
             table={visibleTable}
             onNote={table.study && !blocked && !settingsOpen ? setNoting : undefined}
             onReveal={!frame && table.terminal ? tableState.revealReview : undefined}
@@ -256,14 +281,32 @@ export default function App() {
 
         </main>
 
-        <aside className="decision" aria-label="决策台">
-          <div className="decision__work">
+        <aside className={playerView ? 'console' : 'decision'} aria-label="决策台">
+          <div className={playerView ? 'moves' : 'decision__work'}>
+            {playerView && frame && <section className="following" aria-label="行动播放">
+              <h2>{foldedResult ? '弃牌后回看' : '本轮行动'}</h2>
+              <p>你 · {positionLabel(hero?.position)}</p>
+              <ol>{visibleTable.actions.slice(-4).map((move,i)=><li key={i}>{move.street}　{actionLabel(visibleTable, move)}</li>)}</ol>
+            </section>}
             {controls ?? settlement}
             {!frame && table.terminal && !table.result && review}
             {!frame && !table.terminal && !heroTurn && <WaitingStrip table={table} />}
           </div>
-          <div className="decision__side">
-            {logLayout !== 'table' && handLog}
+          <div className={playerView ? 'support' : 'decision__side'}>
+            {appearance === 'club' && choosingAction && !teachingMode && (
+              <div className="table-read">
+                <h2>本轮局势</h2>
+                <div><strong>{table.seats.filter(seat => !seat.isFolded).length} 人</strong>还在牌局中</div>
+                <p>{priceSource ?? (table.legal_actions.some(a => a.type === 'check') ? '你可以免费过牌' : '轮到你行动')}</p>
+                <p>{table.positions_to_act_after_hero?.length
+                  ? '身后待行动 · ' + table.positions_to_act_after_hero.join('、')
+                  : table.players_to_act_after_hero === 0 ? '你是当前队列的最后一位' : ''}</p>
+                <details><summary>怎么看跟注门槛？</summary>
+                  <p>用需补金额除以跟注后的总池。它只反映当前价格，和你手牌的实际胜率是两回事。后续加注、边池都会影响判断。</p>
+                </details>
+              </div>
+            )}
+            {!playerView && logLayout !== 'table' && handLog}
             {choosingAction && teachingMode && (advice || table.practice) && (
               <div className="learning-panel">
                 {table.practice && (
@@ -300,18 +343,13 @@ export default function App() {
             )}
           </div>
 
-          <section className="rail" aria-label="训练记录">
-            {table.study && <SavedDecisions entries={table.study.decisions} disabled={blocked || settingsOpen}
-              open={recallOpen} onOpen={() => setRecallOpen(true)} onClose={() => setRecallOpen(false)}
-              failed={notice !== null} saving={pending === 'study'}
-              update={request => { void tableState.updateStudy(request) }} />}
-            <SessionPanel table={visibleTable} />
-          </section>
+          {!playerView && archives}
         </aside>
+        {playerView && archives}
       </div>
 
       <footer className="foot">
-        <span>牌桌手记 · 本地训练工具{import.meta.env.PROD && <> · <span data-release-version>版本 {release.version}</span></>}</span>
+        <span>牌桌手记 · 训练桌预览版{import.meta.env.PROD && <> · <span data-release-version>版本 {release.version}</span></>}</span>
         <span>无联网牌局、无真钱 · 教学与复盘为范围模型估计</span>
       </footer>
 
@@ -335,7 +373,7 @@ export default function App() {
         onRebuy={tableState.rebuy}
         actionPace={{ value: tableState.actionPace, onChange: tableState.changeActionPace }}
         sound={{ enabled: sound.enabled, onChange: sound.changeSound }}
-        appearance={{ value: appearance, onChange: changeAppearance }}
+        appearance={{ value: appearance, skin, onChange: changeAppearance }}
       />
     </div>
   )

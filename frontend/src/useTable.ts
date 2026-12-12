@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './api'
 import type { ActionKind, StudyUpdate, TableStyle, TableView, TrainingSettings } from './types'
-import { PACE_STORAGE_KEY, startPlayback, type ActionPace, type TablePlayback } from './tablePlayback'
+import { PACE_STORAGE_KEY, startPlayback, openingPlayback, withSeatCues, type ActionPace, type TablePlayback } from './tablePlayback'
 import { actionCue, playbackCue, snapshotCue, type TableCue } from './tableCues'
 
 export type PendingKind = 'action' | 'hand' | 'rebuy' | 'seats' | 'settings' | 'reset' | 'refresh' | 'coach' | 'reveal' | 'study'
@@ -40,7 +40,7 @@ function canAnimate() {
  * snapshot stays on screen, every control is locked, and only a fresh GET can
  * clear the uncertainty.
  */
-export function useTable(playSound: (cue?: TableCue) => void) {
+export function useTable(playSound: (cue?: TableCue) => void, followSeats = false) {
   const [table, setTable] = useState<TableView | null>(null)
   const [loading, setLoading] = useState(true)
   const [offline, setOffline] = useState<string | null>(null)
@@ -133,7 +133,16 @@ export function useTable(playSound: (cue?: TableCue) => void) {
       const folded = kind === 'action' && snapshot.terminal && clickedAction?.action === '弃牌'
         && snapshot.seats.some(seat => seat.isHero && seat.isFolded)
       const replayPace = folded && actionPace === 'fast' ? 'standard' : actionPace
-      const timeline = kind === 'action' && canAnimate() ? startPlayback(previous, snapshot, replayPace) : null
+      let timeline:TablePlayback | null = null
+      if (canAnimate()) {
+        if (kind === 'action') {
+          timeline = startPlayback(previous, snapshot, replayPace)
+          if (followSeats && replayPace === 'standard') timeline = withSeatCues(timeline,snapshot)
+        } else if (followSeats && (kind === 'hand' || kind === 'rebuy' || kind === 'seats') &&
+                   previous?.hand_id !== snapshot.hand_id) {
+          timeline = openingPlayback(snapshot, actionPace)
+        }
+      }
       const sequence = folded ? null : timeline
       if (kind === 'action') {
         setFoldReplay(folded ? timeline : null)
@@ -169,7 +178,7 @@ export function useTable(playSound: (cue?: TableCue) => void) {
       inFlight.current = false
       setPending(null)
     }
-  }, [playSound, actionPace])
+  }, [playSound, actionPace, followSeats])
 
   const act = useCallback((type: ActionKind, amount?: number, viaCoach = false) =>
     run('action', () => viaCoach ? api.action(type, amount, true) : api.action(type, amount), {

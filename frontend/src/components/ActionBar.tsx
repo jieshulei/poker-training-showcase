@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ActionKind, LegalAction, Seat } from '../types'
 import { chip, label, parseBbInput, positionNames } from '../format'
+import { madeHand } from '../madeHand'
 import { PlayingCard } from './PlayingCard'
 
 const TOUCH_OR_NARROW_QUERY = '(max-width: 899px), (pointer: coarse)'
@@ -13,7 +14,7 @@ const PRESETS = [
   { label: '满池', fraction: 1 },
 ]
 
-export function ActionBar({ actions, disabled, onAction, pot = 0, streetPutIn = 0, hero, heroCards, playersToAct,
+export function ActionBar({ actions, disabled, onAction, pot = 0, streetPutIn = 0, hero, heroCards, board, club, playersToAct,
   priceSource, behindPositions, opening, preflop, currentPrice, priceCallers, onMark, marked,
   suspended = false, onOpenRecall }: {
   actions: LegalAction[]
@@ -23,6 +24,8 @@ export function ActionBar({ actions, disabled, onAction, pot = 0, streetPutIn = 
   streetPutIn?: number
   hero?: Seat
   heroCards?: string[]
+  board?: string[]
+  club?: boolean
   playersToAct?: number | null
   priceSource?: string
   behindPositions?: string[] | null
@@ -61,6 +64,7 @@ export function ActionBar({ actions, disabled, onAction, pot = 0, streetPutIn = 
   const callThreshold = toCall > 0 && pot > 0 && !callAction?.all_in
     ? percent.format(toCall / potAfterCall)
     : null
+  const description = club ? madeHand(heroCards ?? [], board ?? []) : null
   const investing = shownAmount - streetPutIn
   const isShove = raiseAction?.all_in && shownAmount === max
   const choose = (value: number) => { setRaise(String(value / 100)); setBadInput(false) }
@@ -192,17 +196,20 @@ export function ActionBar({ actions, disabled, onAction, pot = 0, streetPutIn = 
     <section className="actionbar" aria-label="你的行动" data-open={sheet && !suspended} data-details={details} hidden={suspended} ref={deckRef}>
       <h2 className="decision-title">轮到你</h2>
       <div className="actionbar__hero">
-        <span className="eyebrow">你的手牌</span>
+        <span className="eyebrow">{description || '你的手牌'}</span>
         <div className="actionbar__cards">
           {(heroCards ?? []).map((card, index) => <PlayingCard key={`${card}-${index}`} value={card} size="sm" />)}
         </div>
         {hero && <div className="actionbar__identity">
           {hero.position && <span className="position-mark actionbar__hero-position">{hero.position}</span>}
-          <span className="actionbar__stack">筹码 {chip(hero.stack)}</span>
+          {description && <span className="phone-hand">{description}</span>}
+            <span className="actionbar__stack">筹码 {chip(hero.stack)}</span>
         </div>}
       </div>
       <button type="button" className="actionbar__details-toggle" aria-expanded={details} aria-controls="actionbar-details actionbar-price"
-        disabled={disabled} onClick={() => setDetails(value => !value)}>决策详情</button>
+        disabled={disabled} onClick={() => setDetails(value => !value)} aria-label={club && !details && callThreshold ? '决策详情，跟注门槛 ' + callThreshold : '决策详情'}>
+          {club && !details && callThreshold ? '门槛 ' + callThreshold : '决策详情'}
+        </button>
 
       <div className="actionbar__main">
         <div className="actionbar__head">
@@ -232,6 +239,7 @@ export function ActionBar({ actions, disabled, onAction, pot = 0, streetPutIn = 
                 <dt>跟注门槛</dt><dd>{callThreshold ?? '—'}</dd>
               </div>
             </dl>
+            {club && details && callThreshold && <p className="price-source">门槛按需补金额 ÷ 跟注后总池计算，不代表手牌胜率。未计后续下注和分池。</p>}
             {callAction && (priceSource || !!priceCallers?.length) && (
               <p className="price-source">
                 {priceSource && <span>{priceSource}</span>}

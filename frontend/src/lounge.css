@@ -1,0 +1,125 @@
+:root[data-table-appearance="lounge"] {
+  &, & body {background:#130f0d}
+  & #root .app {--lime:#ffdb93;--mist:#ddd4c4;--edge:#ffe3b625;--lav:#a6e1cb;padding-inline:clamp(14px,2vw,36px)}
+  & #root .topbar {min-height:68px;border:0}
+  & #root .topbar :is(.btn,.teach-toggle,.icon-btn) {background:#2d241f;border-color:#514035}
+  & #root .topbar .teach-toggle.is-on {background:var(--lime)}
+  & #root .brand__pip:before {background:#3e7e67}
+  & #root .arena {grid-template-columns:minmax(0,1fr) clamp(244px,22vw,345px);gap:14px;position:relative}
+  & .match {display:block;isolation:isolate;position:relative;min-width:0;overflow:hidden;border-radius:22px;
+    background:linear-gradient(#0b090522 0%,transparent 40%,#05121255 70%,#060d0cb0),url('./assets/lounge.png') center/100% 100% no-repeat,#0b493c;
+    border:1px solid #e4bb702e;box-shadow:inset 0 0 45px #13090055}
+  & .stage {position:static;overflow:visible;min-height:0;padding:0;border:none;display:contents;background:none}
+  & .stage:before,& .roster h2 {display:none}
+  & .roster {padding:0}
+  & .players {display:contents}
+  & .player {display:grid;grid-template-columns:auto 1fr;gap:2px 8px;color:#fff8e6;background:linear-gradient(160deg,#211e18f5,#141312ee);
+    border:1px solid #dcb97c70;box-shadow:0 8px 20px #09070666,inset 0 1px #fff1;border-radius:14px;min-height:0;padding:8px 10px}
+  & .player.out {background:#161917cc;color:#d3cabe;border-color:#d4cdb02e;box-shadow:none}
+  & .player.highlight {border-color:#a3edce;box-shadow:0 0 0 1px #a3edce,0 5px 15px #041b17ad}
+  & .player.highlight .portrait {outline-color:#a3edce}
+  & .player.highlight .move {color:#a3edce}
+  & .player[data-turn] {border-color:#ffcd72;box-shadow:0 0 0 2px #ffce72,0 0 20px #ffce7266}
+  & .player[data-turn] .move {color:#ffce72}
+  & .person {grid-template-columns:auto;line-height:1.35}
+  & .person span {display:none}
+  & .person small {font-size:12px;white-space:nowrap}
+  & .portrait {width:clamp(32px,3vw,48px);border-color:#ecd6a98c}
+  & .move {grid-column:1/-1;text-align:center;margin:auto;line-height:1.4;font-size:13px}
+  & .dealer-chip {bottom:auto;left:-6px;top:-6px;box-shadow:0 2px 4px #0009}
+  & .streets {color:#e7d6bc;text-shadow:0 1px 3px black;margin:0;font-size:13px}
+  & .pool {text-shadow:0 3px 12px #03251c}
+  & .pool strong {font-size:clamp(38px,4.2vw,68px);color:#fff8e8}
+  & .pool em, & .pool small {color:#f1e9d2}
+  & .tokens {width:clamp(68px,6vw,102px);filter:hue-rotate(245deg) saturate(.75) drop-shadow(2px 8px 4px #0006)}
+  & .community {perspective:600px;filter:drop-shadow(0 7px 4px #021c177a)}
+  & .community .face, & .empty {transform:rotateX(19deg)}
+  & .face {background:linear-gradient(140deg,#fff,#f6ead2);box-shadow:0 2px 0 #c4af91,0 5px 10px #20130244;color:#191811}
+  & .face.red {color:#bc282a}
+  & .empty {background:#05191133;border:1px solid #fbe5b94d}
+  & .empty:before {content:'♠';color:#fbe6c049}
+  & .cue {text-shadow:0 2px 4px #000;background:#051612bb;border:1px solid #edc5774a;border-radius:28px;padding:5px 17px}
+  & .cue .last-move {color:#f1e8d7}
+  & .my-hand {text-shadow:0 2px 5px #000}
+  & .my-hand small {color:#f4eadb}
+  & .fan .face {width:clamp(84px,9vw,150px);font-size:clamp(27px,3vw,48px)}
+  & #root .console {padding:16px clamp(8px,1.2vw,22px)}
+  & #root .console .actionbar__basic .btn--fold {background:#302620;border-color:#614939}
+  & #root .console .actionbar__basic .btn--call:not(.toggle) {background:#9cdec4}
+  & #root .console .actionbar__basic .toggle {background:#f6d18a}
+  & #root .console .position-mark {background:#25483e;color:#b8f7dc}
+  & #root .console .price-source span {color:#ffdda3}
+  & #root .console .actionbar__mark {border-color:#614939}
+  & #root .archives {padding:0;border:0}
+  & #root .archives>details:not([open]) {background:#271e19}
+  & .wager-stack {position:absolute;display:flex;flex-direction:column-reverse;bottom:-14px;left:50%;transform:translateX(-50%);filter:drop-shadow(0 3px 3px #0007)}
+  & .wager-stack i {border-radius:50%;background:#b33926;border:2px dashed #ffeec3;box-shadow:0 2px 0 #722718;display:block;width:24px;height:10px;margin-top:-7px}
+  @media(min-width:900px){
+    & .match {min-height:clamp(570px,calc(100dvh - 160px),880px);container-type:inline-size}
+    & .player, & .streets, & .community, & .pool, & .pocket, & .cue {position:absolute;left:50%;transform:translate(-50%,-50%)}
+    & .player {left:var(--x);top:var(--y);width:clamp(116px,14cqw,165px)}
+    & .streets {top:4%;width:90%}
+    & .pool {top:32%;gap:15px}
+    & .community {top:51%;width:min(54%,67dvh);max-width:600px}
+    & .cue {top:68%;white-space:nowrap}
+    & .pocket {top:87%;gap:48px;width:95%}
+    & .fan .face {width:clamp(80px,min(12cqw,14dvh),150px)}
+    & .community .face {font-size:clamp(18px,2.45cqw,34px)}
+    & .wager-stack {left:75%}
+    & .player:first-child .wager-stack,& .player:nth-child(2) .wager-stack {left:115%;bottom:10px}
+    & .player:last-child .wager-stack,& .player:nth-last-child(2) .wager-stack {left:-15%;bottom:10px}
+  }
+  @media(max-width:1150px) and (min-width:900px) {
+    & .player {width:108px;padding:6px;gap:3px 5px}
+    & .person small, & .move {font-size:11px}
+    & .player:nth-child(2), & .player:nth-last-child(2) {top:36%}
+    & .player:first-child, & .player:last-child {top:64%}
+    & .wager-stack {display:none}
+    & .cue {font-size:13px}
+  }
+  @media(max-width:899px){
+    & #root .app {padding-inline:8px}
+    & #root .topbar {min-height:52px}
+    & .match {padding:9px 4px 6px;border-radius:14px}
+    & .roster {padding-bottom:8px}
+    & .players {display:grid}
+    & .player {padding:4px 2px;gap:1px 3px;border-radius:9px}
+    & .portrait {width:clamp(22px,6.5vw,34px)}
+    & .person small, & .move {font-size:clamp(10px,2.7vw,13px)}
+    & .stage {display:flex;padding:0;gap:clamp(7px,1.8dvh,18px)}
+    & .wager-stack {display:none}
+    & .pool strong {font-size:clamp(30px,5dvh,46px)}
+    & .tokens {width:54px}
+    & .cue {font-size:12px;padding:3px 8px}
+    & .fan .face {width:clamp(45px,9dvh,86px);font-size:clamp(16px,3dvh,28px)}
+    & .dealer-chip {left:-2px;top:-2px}
+    & #root .console {padding:6px 0}
+  }
+  @media(max-height:640px) and (max-width:899px) {
+    & .stage {gap:5px}
+    & .player {padding-block:2px}
+    & .pool strong {font-size:27px}
+    & .match {padding-top:5px}
+    & .fan .face {width:43px}
+  }
+}
+@media(max-width:899px) {
+  .arena .console:has(.following) {min-height:128px}
+  .arena .console .following {display:block;padding-top:6px;text-align:center}
+  .arena .following :is(h2,p,li:not(:last-child)) {display:none}
+  .arena .following li {font-size:12px;padding:7px 0}
+}
+:root[data-table-appearance="lounge"] {
+  @media(min-width:900px){
+    & .fan .face {width:clamp(76px,min(11.5cqw,12.4dvh),141px)}
+    & .pocket {top:86%}
+    & .community {width:min(53%,62dvh)}
+    & .community .face {font-size:clamp(18px,min(2.5cqw,3.4dvh),34px)}
+  }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .player[data-turn="acting"] .portrait {animation:seat-light .24s ease-out}
+  .wager-stack {animation:push-chips .18s ease-out}
+}
+@keyframes seat-light {from {transform:scale(.88)} to {transform:scale(1)}}
+@keyframes push-chips {from {opacity:.3;translate:0 -8px}}

@@ -1,0 +1,94 @@
+/* Appearance and playing preferences stay separate from restarting a table. */
+.sheet-layer .sheet {width:min(460px,100%);color:var(--ink);padding-top:env(safe-area-inset-top)}
+.sheet .sheet__head {align-items:center;padding:12px 22px}
+.sheet .sheet__head h2 {margin:0;font-size:20px;font-weight:720}
+.sheet .sheet__head .icon-btn {flex:none;width:42px;height:42px;border-radius:50%;font-size:22px}
+.sheet .sheet__body {padding:0 22px calc(26px + env(safe-area-inset-bottom));overscroll-behavior:contain;scrollbar-width:thin}
+.sheet .sheet__section {flex:none;padding:18px 0}
+.sheet .sheet__section h3,.table-picker legend {font:700 15px/1.5 var(--font);color:var(--ink);letter-spacing:0;margin:0 0 8px;padding:0}
+.sheet .sheet__hint,.sheet .switch-row__text small,.sheet .sheet__note,.sheet .mode-help {font-size:12px;line-height:1.55;color:var(--muted)}
+.sheet .switch-row__text strong {font-size:14px}
+.sheet .switch-row {min-height:61px;gap:12px}
+.sheet .switch-row .coach-mode {font-size:13px;min-height:42px;min-width:96px}
+.sheet .switch:has(:focus-visible) .switch__track {outline:3px solid var(--accent);outline-offset:3px}
+.table-picker fieldset {min-width:0;padding:0;border:none;margin:0}
+.table-picker .mode-help {margin:10px 0 0}
+.mode-options,.skin-options {display:grid;gap:8px}
+.mode-options {grid-template-columns:repeat(3,minmax(0,1fr))}
+.table-picker label {display:flex;position:relative;cursor:pointer;align-items:center;min-width:0;gap:7px;padding:6px 6px 9px;border:1px solid var(--rule-strong);border-radius:12px;color:var(--ink-soft);font-size:14px;line-height:1.4}
+.mode-options label {flex-direction:column;font-weight:600}
+.mini-table {width:100%;display:block}
+.table-picker label input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0;z-index:1}
+.table-picker label:has(:checked) {border-color:var(--accent-deep);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent-deep);color:var(--accent-deep);font-weight:700}
+.table-picker label:has(:checked):after {content:'✓';display:grid;place-items:center;background:var(--accent-deep);color:white;font:700 13px Arial;width:19px;height:19px;border-radius:50%;flex:none}
+.mode-options label:has(:checked):after {position:absolute;right:3px;top:3px;box-shadow:0 0 0 2px var(--paper-raised)}
+.table-picker label:has(:focus-visible) {outline:3px solid var(--accent);outline-offset:2px}
+@media(hover:hover){.table-picker label:hover {border-color:var(--accent);background:var(--accent-soft)}}
+.table-picker .skin-picker {margin-top:15px}
+.skin-picker legend {font-size:13px;color:var(--ink-soft)}
+.skin-options {grid-template-columns:repeat(2,minmax(0,1fr))}
+.skin-options label {padding:8px 12px;min-height:44px;gap:9px;font-size:13px;border-radius:9px}
+.skin-options label:first-child {grid-column:1/-1}
+.skin-options i {width:22px;height:16px;border-radius:50%;flex:none;background-image:repeating-linear-gradient(110deg,#fff1 0 1px,transparent 1px 3px);box-shadow:inset 0 0 0 2px #0003,0 1px 1px #0002}
+.skin-options small {color:var(--muted);font-weight:400;font-size:12px}
+.skin-options label:after {margin-left:auto}
+.mobile-meta {display:none}
+@media(max-width:640px) {
+ #root .topbar .brand__text {display:flex;flex-direction:column;align-items:start;gap:2px}
+ #root .topbar .mobile-meta {display:block;font-size:10.5px;line-height:1.2;color:var(--muted);white-space:nowrap}
+ #root .arena ~ .foot {margin:0}
+ #root .app:has(.arena) .topbar .mobile-meta {color:var(--mist)}
+ #root .topbar .topbar__meta {display:none}
+ #root .topbar .topbar__actions {gap:5px}
+ #root .topbar :is(.icon-btn,.teach-toggle,.btn--newhand) {min-height:42px}
+ .sheet .sheet__head {padding:8px 16px}
+ .sheet .sheet__body {padding-inline:16px}
+ .sheet .sheet__section {padding:14px 0}
+ .mode-options label {padding:4px 4px 7px;font-size:13px}
+ .skin-options label {gap:6px;padding-inline:8px}
+}
+@media(max-width:360px) {
+ .mode-options,.skin-options {gap:6px}
+ .skin-options label {font-size:12px;padding-inline:6px}
+ .skin-options i {width:18px;height:14px}
+ #root .topbar .topbar__actions {gap:3px}
+ #root .topbar .brand {gap:6px}
+ #root .topbar .brand h1 {font-size:16px}
+}
+/* Keep the drawer legible on dark tables and keep checks distinct from color. */
+:root:is([data-table-appearance="focus"],[data-table-appearance="lounge"]) {
+  & .sheet {
+    color-scheme:dark;
+    --ink:#f6f6ff;--ink-soft:#e2e3f2;--paper-raised:#1c1d2a;--paper:#282939;
+    --paper-sunken:#3f4158;--rule:#383a50;--rule-strong:#51536b;--muted:#bbbed0;
+    --accent:#afa4ff;--accent-soft:#34334e;--accent-deep:#d6cfff;
+  }
+  & .sheet .table-picker label:has(:checked):after {color:#14141b}
+  & .sheet :is(.coach-mode,.seat-picker button,.icon-btn) {background:var(--paper);color:var(--ink)}
+  & .sheet .seat-picker button[aria-pressed=true],& .sheet .switch input:checked + .switch__track {
+    background:var(--accent);border-color:var(--accent);color:#14141b
+  }
+  & .sheet .switch input:checked + .switch__track .switch__thumb {background:#191921}
+  & .sheet .seat-picker button[aria-pressed=true] small {color:#292937}
+  & .sheet .btn:not(.btn--danger,.btn--primary) {background:var(--paper);color:var(--ink)}
+  & .sheet .style-picker__choices .btn[aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent-deep)}
+  & .sheet .confirm {background:#38262b;border-color:#835258}
+  & .sheet .confirm p {color:#ffe1db;font-size:13px}
+  & #root .topbar .teach-toggle strong {color:inherit;font-size:12px}
+  & #root .topbar .teach-toggle:not(.is-on) .teach-toggle__dot {background:#bcbed5}
+  & #root .topbar .teach-toggle.is-on:is(:hover,:focus-visible) {background:var(--lime);color:#171923}
+}
+:root[data-table-appearance="lounge"] .sheet {
+  --ink:#fff7ed;--ink-soft:#f3e9df;--paper-raised:#211b17;--paper:#312923;--paper-sunken:#504538;
+  --rule:#453931;--rule-strong:#655346;--muted:#cfc3b6;--accent:#f6d18a;--accent-soft:#403321;--accent-deep:#ffdf9b;
+}
+.sheet .seat-picker button small {font-size:11px}
+.sheet .coach-mode {color:var(--ink)}
+.sheet .confirm__actions {flex-wrap:wrap}
+.sheet .confirm p {font-size:13px}
+.sheet .table-picker .mini-table {border-radius:7px}
+@media(max-width:640px){
+ :root #root .app .topbar .brand .brand__text {gap:2px;line-height:1.1}
+ :root #root .app .topbar {min-height:55px;align-items:center}
+ :root #root .app .topbar .brand__text h1 {line-height:1.15}
+}

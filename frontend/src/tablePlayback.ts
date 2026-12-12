@@ -222,3 +222,40 @@ export function playbackView(playback: TablePlayback, after: TableView) {
   const thinking = pending?.seat_id ? { seatId: pending.seat_id, actor: pending.actor } : undefined
   return { table, focus, step, thinking, showHands }
 }
+
+// The two player views show a brief seat cue before a completed action.
+// Cue time depends only on the number of actions already shown.
+export function withSeatCues(playback:TablePlayback | null, after:TableView):TablePlayback | null {
+  if (!playback) return null
+  const steps:PlaybackStep[] = []
+  let count = 0
+  for (const step of playback.steps) {
+    if (step.kind === 'action' && after.actions[step.index]?.seat_id !== (after.hero_id ?? 'hero')) {
+      steps.push({kind:'think',index:step.index,duration:count++ < 3 ? 290 : 170})
+    }
+    steps.push(step)
+  }
+  return {...playback,steps}
+}
+
+// Rebuild only a verified public preflop prefix for a newly dealt hand.
+// Never rewind a resumed game, infer a missing chip amount, or replay the previous hand.
+export function openingPlayback(after:TableView, pace:ActionPace) {
+  const first = after.actions[0]
+  if (pace==='fast' || !first?.before || after.terminal || after.street!=='翻牌前' ||
+    after.community_cards.length || after.refunds?.length || after.current_actor!==after.hero_id ||
+    after.actions.some(a=>!a.before || a.street!=='翻牌前' || a.seat_id===after.hero_id ||
+      !after.seats.some(s=>s.id===a.seat_id))) return null
+  const seats = after.seats.map(seat=>{
+    const move = after.actions.find(a=>a.seat_id===seat.id)
+    const stack = move?.before?.stack ?? seat.stack
+    return {...seat,stack,bet:seat.bet-(stack-seat.stack),isActive:false,isFolded:false,cards:undefined}
+  })
+  if (seats.some(s=>!Number.isSafeInteger(s.bet) || s.bet<0) ||
+      seats.reduce((sum,s)=>sum+s.bet,0)!==first.before.pot) return null
+  const before:TableView = {...after,seats,actions:[],pot:first.before.pot,
+    current_actor:first.seat_id,legal_actions:[],teaching_advice:null,practice:undefined,
+    current_price_callers:null,positions_to_act_after_hero:null,players_to_act_after_hero:null}
+  const timeline=startPlayback(before,after,pace)
+  return pace==='standard' ? withSeatCues(timeline,after) : timeline
+}

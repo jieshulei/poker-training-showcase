@@ -1,3 +1,4 @@
+import type { TableAppearance } from '../tableAppearance'
 import type { TableView, TrainingSettings } from '../types'
 import { handNumber } from '../format'
 
@@ -22,7 +23,8 @@ export function TeachingToggle({ enabled, disabled, onToggle }: {
   )
 }
 
-export function Header({ table, pending, unconfirmed, busy, onToggleTeaching, onNewHand, onOpenSettings }: {
+export function Header({ appearance, table, pending, unconfirmed, busy, onToggleTeaching, onNewHand, onOpenSettings }: {
+  appearance?: TableAppearance
   table: TableView
   pending: string | null
   unconfirmed: boolean
@@ -42,6 +44,8 @@ export function Header({ table, pending, unconfirmed, busy, onToggleTeaching, on
         <span className="brand__pip" aria-hidden="true">♠</span>
         <div className="brand__text">
           <h1>牌桌手记</h1>
+          {number && <small className="mobile-meta">{table.player_count ?? table.seats.length} 人桌 · 第 {number} 手</small>}
+          {(appearance === 'focus' || appearance === 'lounge') && <span className="mode">{appearance === 'focus' ? '专注模式' : '沉浸牌室'}</span>}
         </div>
       </div>
 
@@ -57,7 +61,7 @@ export function Header({ table, pending, unconfirmed, busy, onToggleTeaching, on
           <i aria-hidden="true" /><span className="conn__text">{connection}</span>
         </span>
         <TeachingToggle enabled={settings.teaching_mode} disabled={blocked} onToggle={onToggleTeaching} />
-        <button type="button" className="btn btn--newhand" disabled={blocked} onClick={onNewHand} title={table.terminal ? '开始下一手' : '当前手未结束，将直接开始下一手'}>
+        <button type="button" className="btn btn--newhand" disabled={blocked} onClick={() => { if (table.terminal || window.confirm('这手牌还没结束。确定跳过当前手牌，直接发新一手吗？')) onNewHand() }} title={table.terminal ? '开始下一手' : '当前手未结束，将直接开始下一手'}>
           新一手
         </button>
         <button type="button" className="icon-btn" aria-label="训练设置" disabled={blocked} onClick={onOpenSettings}>

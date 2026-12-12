@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 240">
+ <defs>
+  <linearGradient id="ivory" x2=".8" y2="1"><stop stop-color="#fffef6"/><stop offset="1" stop-color="#e6dfcd"/></linearGradient>
+  <g id="paper"><rect width="113" height="158" rx="10" fill="url(#ivory)"/><rect x="5" y="5" width="103" height="148" rx="7" stroke="#bd985a" fill="none"/></g>
+  <g id="chip"><circle r="34" fill="currentColor" stroke="#111c20" stroke-width="2"/><circle r="29" stroke="#f8e7ba" stroke-width="8" stroke-dasharray="10 12.78" fill="none"/><circle r="21" fill="none" stroke="#e5c278" stroke-width="2"/><path d="M0 -14L10 0 0 14 -10 0Z" fill="#ffe1a6"/></g>
+ </defs>
+ <g stroke="#edcc8c" fill="none" opacity=".45"><ellipse cx="190" cy="133" rx="181" ry="75"/><ellipse cx="190" cy="133" rx="173" ry="69" stroke-dasharray="2 5"/></g>
+ <g font-family="Georgia,serif" font-weight="bold" font-size="25">
+  <g transform="translate(68 55) rotate(-17)" fill="#b53736"><use href="#paper"/><text x="11" y="29">A</text><path d="M20 34l7 10 -7 10 -7 -10zM56 43l26 36 -26 36 -26 -36z"/></g>
+  <g transform="translate(171 17) rotate(12)" fill="#103731"><use href="#paper"/><text x="11" y="29">A</text><path id="spade" d="M56 42C47 58 26 65 26 83a16 16 0 0 0 27 11q-1 13-10 20h26q-9-7-10-20a16 16 0 0 0 27-11C86 65 65 58 56 42"/><use href="#spade" transform="translate(6 23) scale(.25)"/><text x="-102" y="-129" transform="rotate(180)">A</text></g>
+ </g>
+ <g transform="translate(268 176) scale(1 .8)" color="#8d332c"><use href="#chip" y="13"/><use href="#chip" y="6"/><use href="#chip"/></g>
+ <use href="#chip" transform="translate(222 190) rotate(-14) scale(1 .87)" color="#183e43"/>
+</svg>

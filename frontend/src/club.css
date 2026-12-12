@@ -1,0 +1,155 @@
+.phone-hand {display:none}
+:root[data-table-appearance="club"], :root:not([data-table-appearance]) {
+  --paper:#f3f3ec; --paper-raised:#fffefa; --paper-sunken:#e6ebe5;
+  --ink:#132f2d; --ink-soft:#2e4544; --muted:#516461; --faint:#586863;
+  --rule:#d5ded6; --rule-strong:#a9bdb4;
+  --accent:#08665b; --accent-deep:#095448; --accent-soft:#dceee6;
+  --ochre:#87501a; --ochre-soft:#fff2d9; --green:#08614e; --green-soft:#ddf2e9;
+  --brand-front:#11493f; --brand-back:#c49a51; --brand-ink:#fff3cf;
+  --table-deck-color:#102729; --table-control-color:#1d4140;
+  --table-edge:#544938; --table-outline:#c4a469ad; --table-ring:#efd69b55; --table-inner-ring:#efd69b26;
+  --table-text:#fffef5; --table-muted:#d1e9e4; --table-seat:#102a2c; --table-seat-border:#527773;
+  --table-price:#253431; --table-hero:#fff8e6; --table-hero-ring:#d8b571;
+  --table-outer:radial-gradient(ellipse,#294943,#102729 79%);
+  --table-surface:repeating-linear-gradient(58deg,#ffffff05 0 1px,transparent 1px 4px),
+    repeating-linear-gradient(123deg,#0016160b 0 1px,transparent 1px 3px),
+    radial-gradient(ellipse at 48% 40%,#147867,#08584f 62%,#073a38 88%);
+  --action-trim:#b39156; --action-call:#d9f0e8; --action-call-ink:#064a40; --action-call-border:#8fbdb1;
+  --action-raise:#095549; --action-raise-ink:#fff; --action-raise-border:#095549;
+  --mono:"Segoe UI","Microsoft YaHei",sans-serif;
+}
+.boot.boot--setup {
+  background:radial-gradient(ellipse at 50% 30%,#1a6055,#09292b 80%);
+  min-height:100dvh; padding:20px 14px;
+}
+.boot--setup .setup-card {
+  border:1px solid #e2c99066; padding:24px clamp(16px,4vw,42px) 26px;
+  border-radius:24px; background:#103633; box-shadow:0 25px 80px #001e2280;
+  color:#fffaf0; gap:12px; width:min(480px,100%);
+}
+.setup-card .boot__pip {
+  background:url('./assets/deal.svg') center/contain no-repeat;
+  width:100%; height:clamp(116px,25dvh,210px); font-size:0; filter:drop-shadow(0 8px 8px #031b1d66);
+}
+.setup-card:has(.style-picker) .boot__pip {height:85px}
+.boot--setup .setup-card h1 {font:700 clamp(28px,5vw,38px)/1.35 "STSong","SimSun",serif;letter-spacing:.12em}
+.boot--setup .setup-card p {color:#f3d9a4; text-align:center}
+.boot--setup .setup-card .entry-guide,.boot--setup .setup-card small {color:#bccfc8;font-size:13px}
+.boot--setup .setup-card .entry-guide {max-width:26em;text-wrap:balance}
+.boot--setup .setup-card .setup-card__warning {color:#633b11}
+.boot--setup .setup-card__actions {width:100%;margin-top:9px}
+.boot--setup .setup-card__actions .btn {flex:1;min-height:50px;background:#214842;border-color:#60867d;color:white;font-size:15px}
+.boot--setup .setup-card__actions .btn--primary {flex:1.45;color:#192f2e;background:#f3d398;border-color:#f3d398}
+.boot--setup .setup-card__actions .btn:hover:not(:disabled){background:#fff3d4;color:#112d2a}
+.boot--setup .style-picker {padding:12px;border-radius:12px;background:var(--paper);color:var(--ink)}
+.boot--setup .setup-card .style-picker p {color:var(--ink-soft);text-align:left}
+.table-read {padding:16px 17px;color:var(--ink);background:var(--paper-raised);border:1px solid var(--rule);border-radius:14px;font-size:13px}
+.table-read h2 {font-size:14px;margin:0 0 7px}
+.table-read strong {font-size:22px;color:var(--accent-deep);margin-right:8px}
+.table-read p {margin:5px 0;color:var(--ink-soft);overflow-wrap:anywhere}
+.table-read summary {cursor:pointer;color:var(--accent-deep);border-top:1px solid var(--rule);padding-top:9px;margin-top:10px}
+:root[data-table-appearance="club"] {
+  & .brand h1 {letter-spacing:.075em}
+  & .topbar__meta, & .topbar .btn, & .teach-toggle {font-size:14px}
+  & .table-stage .felt::before {box-shadow:0 0 0 1px #e1bb7e99,0 0 0 6px #101f21,0 10px 22px #00161977,inset 0 0 30px #05201f88}
+  & .pot__value, & .price-metrics dd {font-family:"Segoe UI",Arial,sans-serif;font-weight:650;letter-spacing:-.025em}
+  & .card:not(.card--slot,.card--back){background:#fffef8;box-shadow:0 2px 5px #02171e40}
+  & .card--red {color:#bd272a}
+  & .btn:focus-visible, & summary:focus-visible {outline:3px solid #b77b28;outline-offset:2px}
+  & .actionbar__basic .btn {font-size:16px;border-radius:10px;font-weight:650}
+  & .actionbar__basic .btn:hover:not(:disabled){box-shadow:inset 0 0 0 2px #0a271f45}
+  & .seat--sets-price .seat__action {color:#ffda8a}
+  & .decision__work {border-radius:15px}
+}
+@media(min-width:900px){
+  :root[data-table-appearance="club"] {
+    & .topbar {min-height:60px;margin-bottom:12px}
+    & .shell {grid-template-columns:minmax(0,1fr) clamp(232px,22%,318px)}
+    & .decision__side .log__line {font-size:13px;min-height:29px}
+    & .decision__side .log__note, & .price-metrics dt {font-size:12px}
+    & .decision__side .log__body {max-height:clamp(140px,calc(100dvh - 610px),370px)}
+    & .table-stage .felt .seat:not(.seat--hero) {border-radius:13px;box-shadow:0 5px 10px #03191944}
+    & .table-stage .felt .seat--folded:not(.seat--hero,.seat--revealed,.seat--moment) {opacity:.74}
+    & .table-stage .felt .seat--sets-price:not(.seat--hero) {border-color:#f0c77d;box-shadow:0 0 0 1px #eabd70,0 6px 16px #051b1d80}
+    & .table-stage .felt .seat--hero {border-radius:14px}
+    & .street-track li, & .turn-flag {font-size:13px}
+    & .street-track li[aria-current], & .turn-flag--you {color:#ffda97}
+    & .actionbar__hero .card--sm {--cw:38px;--ch:52px}
+    & .actionbar__hero .eyebrow {font-size:13px;color:var(--accent-deep)}
+    & .actionbar__mark {font-size:13px}
+  }
+}
+@media(max-width:899px){
+  .table-read {display:none}
+  :root[data-table-appearance="club"] {
+    & .table-stage .felt {border-color:#142f2c}
+    & .seat--folded:not(.seat--revealed) .seat__portrait {filter:grayscale(.8)}
+    & .actionbar__hero .actionbar__cards .card--sm {--cw:27px;--ch:36px}
+    & .actionbar .actionbar__details-toggle {font-weight:650;min-height:40px}
+    & .actionbar__basic .btn {font-size:14px}
+    & .actionbar__identity {display:grid;grid-template-columns:auto auto;column-gap:5px}
+    & .actionbar__identity .phone-hand {display:block;font-weight:650;font-size:12px}
+    & .actionbar__identity .actionbar__stack {grid-column:1/-1}
+    & .topbar .btn, & .teach-toggle {font-size:12px}
+  }
+}
+@media(max-height:700px) and (min-width:900px) {
+  .table-read {padding-block:8px}
+  .table-read h2 {display:none}
+}
+@media(max-width:899px){
+  :root[data-table-appearance="club"] .table-stage .felt[data-seats] .seat:not(.seat--hero,.seat--revealed,.seat--moment) {
+    background:transparent;border-color:transparent;box-shadow:none;
+  }
+  :root[data-table-appearance="club"] .seat--sets-price .seat__portrait {box-shadow:0 0 0 2px #ffca73}
+}
+@media(min-width:900px){
+  :root[data-table-appearance="club"] .table-stage .felt .seat.seat--folded:not(.seat--hero,.seat--revealed,.seat--moment) {
+    background:#102d2cde;border:1px solid #ffffff30;opacity:.9;box-shadow:none;
+  }
+  :root[data-table-appearance="club"] .felt:not([data-turn="terminal"]) .seat--folded .seat__stack {display:none}
+}
+@media(min-width:900px) and (max-width:1120px){
+  :root[data-table-appearance="club"] .shell {grid-template-columns:minmax(0,1fr) 215px}
+}
+@media(max-width:360px){
+  :root[data-table-appearance="club"] .actionbar .actionbar__details-toggle {font-size:11px}
+  :root[data-table-appearance="club"] .actionbar__identity .phone-hand {font-size:11px}
+}
+@media(max-width:899px) and (min-height:610px) {
+  :root[data-table-appearance="club"] .felt[data-turn="hero"] .board {
+    & .board__cards {display:flex}
+    & .board__card:has(.card--slot) {display:inline-flex}
+    & .card--slot {background:#092f312b;box-shadow:inset 0 0 0 1px #d0e5dc45}
+  }
+}
+@media(min-width:900px) and (max-width:1120px) {
+  :root[data-table-appearance="club"] .decision .actionbar {
+    gap:10px;
+    & .actionbar__head {grid-template-columns:116px minmax(213px,1fr) minmax(280px,1.6fr);gap:4px 10px}
+    & .actionbar__turn {grid-area:1 / 1}
+    & .actionbar__mark {grid-area:2 / 1;min-height:32px;justify-self:start}
+    & .actionbar__price {grid-area:1 / 2 / 3 / 3}
+    & .actionbar__basic {grid-area:1 / 3 / 3 / 4}
+    & .cancel-call {grid-area:3 / 3}
+    & .price-metrics dt {font-size:11px}
+    & .actionbar__basic .btn {font-size:14px}
+  }
+}
+:root[data-table-appearance="club"] .review__list {
+  & article.decision {display:block;background:var(--paper-raised);border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+  & .decision__head {background:#edf4ef}
+  & .decision__id strong {font-size:14px}
+  & :is(.decision__id span,.decision__price,.decision__n,.decision__rec,.decision__details summary,.decision__meta) {font-size:13px;color:var(--ink-soft)}
+  & .decision__take {font-size:16px;line-height:1.5}
+  & .decision__rec {line-height:1.65;padding-top:4px}
+  & .decision__details summary {color:var(--accent-deep);min-height:44px}
+  & .decision__price {font-weight:600}
+}
+@media(max-width:520px) {
+  :root[data-table-appearance="club"] .review__list {padding:10px 4px}
+  :root[data-table-appearance="club"] .review__list .decision__price {width:100%;margin:0}
+}
+@media(min-width:900px) and (max-width:1120px) {
+  :root[data-table-appearance="club"] .decision__side .log__line {font-size:12px;grid-template-columns:89px 1fr;gap:4px}
+}
